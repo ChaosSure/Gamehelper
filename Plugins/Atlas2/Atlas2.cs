@@ -148,6 +148,7 @@ namespace Atlas2
             if (Settings.RitualRewardWeights.TryGetValue("Perfect Orbs of Augmentation", out var augmentationWeight))
                 Settings.RitualRewardWeights.TryAdd("Perfect Orbs of Augmentation x2", augmentationWeight);
 
+            Settings.AvoidedMaps ??= [];
             LoadBiomeMap();
             LoadContentMap();
             nodeCache.Clear(); // Categories depend on the loaded content overrides.
@@ -171,6 +172,7 @@ namespace Atlas2
             ImGui.SameLine();
             if (ImGui.SmallButton(Zh("Clear")))
                 Settings.SearchQuery = string.Empty;
+            DrawAvoidedMaps();
             ImGui.SeparatorText(Zh("Show shortest path to"));
             DrawUnifiedCategories();
 
@@ -184,6 +186,17 @@ namespace Atlas2
                     ref Settings.PathOutlineThickness, 0.5f, 6f, "%.1f px");
 
             ImGui.SeparatorText(Zh("Atlas Settings"));
+            ImGui.Checkbox(PluginText.Label("atlas.routes_only", "Routes only", "routesOnly"), ref Settings.RoutesOnly);
+            ImGuiHelper.ToolTip(PluginText.T("atlas.routes_only_hint",
+                "Hide map labels, badges and other map overlays. Keep the selected routes and green starting points."));
+            if (Settings.RoutesOnly)
+            {
+                ImGui.Indent();
+                ImGui.Checkbox(PluginText.Label("atlas.route_labels", "Show route destinations and distances", "routeLabels"),
+                    ref Settings.ShowRouteLabelsInRoutesOnly);
+                ImGui.Unindent();
+            }
+            ImGui.BeginDisabled(Settings.RoutesOnly);
             ImGui.Checkbox(Zh("Hide Completed Maps"), ref Settings.HideCompletedMaps);
             ImGui.Checkbox(Zh("Hide Not Accessible Maps"), ref Settings.HideNotAccessibleMaps);
             ImGui.Checkbox(Zh("Show Map Counts"), ref Settings.ShowMapCounts);
@@ -284,9 +297,11 @@ namespace Atlas2
                 ImGui.TreePop();
             }
 
+            ImGui.EndDisabled();
             ImGui.SeparatorText(L("atlas.hideouts", "Player hideouts"));
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_window", "Show hideout rewards window", "Atlas2HideoutWindow"), ref Settings.ShowHideoutRewardsWindow);
             ImGuiHelper.ToolTip(L("atlas.show_hideout_window_hint", "Groups loaded player hideouts by reward. Select a hideout to draw a route from the nearest accessible map."));
+            ImGui.BeginDisabled(Settings.RoutesOnly);
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_labels", "Show reward labels on hideouts", "Atlas2HideoutLabels"), ref Settings.ShowHideoutRewardLabels);
 
             if (ImGui.TreeNode(Zh("Ritual Atlas Line")))
@@ -300,6 +315,7 @@ namespace Atlas2
                 ImGui.TreePop();
             }
 
+            ImGui.EndDisabled();
             ImGui.SeparatorText(Zh("Layout Settings"));
             var nudge = Settings.AnchorNudge;
             if (ImGui.SliderFloat2(Zh("Layout Nudge (px)"), ref nudge, -60f, 60f))
@@ -435,7 +451,7 @@ namespace Atlas2
 
             // Screen positions change per frame (panning), but the graph
             // topology is cached with the node cache (~3×/sec).
-            bool ritualLineMode = Read<byte>(atlasUi.Address + PanelLineModeOffset) != 0;
+            bool ritualLineMode = !Settings.RoutesOnly && Read<byte>(atlasUi.Address + PanelLineModeOffset) != 0;
             bool preview = ritualLineMode && Settings.ShowRitualPrediction;
             StdTuple2D<int>? hover = null;
             var mouse = ImGui.GetMousePos();
@@ -503,7 +519,7 @@ namespace Atlas2
                         shiftedCenters[kv.Key] = kv.Value + graphOffset;
                 }
 
-                if (Settings.ShowAtlasGraph)
+                if (!Settings.RoutesOnly && Settings.ShowAtlasGraph)
                 {
                     drawList.ChannelsSetCurrent(ChannelGrid);
                     float lineTh = MathF.Max(1f, uiScale * Settings.AtlasGraphThickness);
@@ -576,25 +592,14 @@ namespace Atlas2
                         maxHops = routeCategory.MaxHops;
                     }
 
+                    if (Settings.RoutesOnly && !routeTarget)
+                        continue;
                     if (Settings.HideCompletedMaps && completed)
                         continue;
                     // Route targets stay visible even when "Hide Not Accessible Maps" is on, so the
                     // map you're routing to (and its path) isn't hidden along with the rest.
                     if (Settings.HideNotAccessibleMaps && notAccessible && !routeTarget)
                         continue;
-
-                    var nodeUi = atlasUi[nd.Index];
-                    if (nodeUi == null)
-                        continue;
-
-                    var displayName = MapLabel(mapName);
-                    var textSize = ImGui.CalcTextSize(displayName);
-                    var nodeCenter = nodeUi.Position + nodeUi.Size * 0.5f;
-                    Vector2 drawPosition = nodeCenter - textSize * 0.5f + Settings.AnchorNudge;
-
-                    var padding = new Vector2(5, 2) * uiScale;
-                    var bgPos = drawPosition - padding;
-                    var bgSize = textSize + padding * 2;
 
                     if (routeTarget)
                     {
@@ -619,7 +624,7 @@ namespace Atlas2
                             // Destination and path length at the midpoint of the first edge. Routes
                             // sharing an entry stack on consecutive rows instead of drawing on top
                             // of one another.
-                            if (path.Count >= 2)
+                            if (path.Count >= 2 && (!Settings.RoutesOnly || Settings.ShowRouteLabelsInRoutesOnly))
                             {
                                 var edge = (path[0], path[1]);
                                 if (!routeLabels.TryGetValue(edge, out var labels))
@@ -627,10 +632,27 @@ namespace Atlas2
                                     labels = new List<(string Text, uint Color)>();
                                     routeLabels[edge] = labels;
                                 }
-                                labels.Add(($"{displayName} ({hops})", routeColor));
+                                labels.Add(($"{MapLabel(mapName)} ({hops})", routeColor));
                             }
                         }
-                        }
+                    }
+
+                    // Routes use the full graph. Skip all per-map decorations, including badges.
+                    if (Settings.RoutesOnly)
+                        continue;
+
+                    var nodeUi = atlasUi[nd.Index];
+                    if (nodeUi == null)
+                        continue;
+
+                    var displayName = MapLabel(mapName);
+                    var textSize = ImGui.CalcTextSize(displayName);
+                    var nodeCenter = nodeUi.Position + nodeUi.Size * 0.5f;
+                    Vector2 drawPosition = nodeCenter - textSize * 0.5f + Settings.AnchorNudge;
+
+                    var padding = new Vector2(5, 2) * uiScale;
+                    var bgPos = drawPosition - padding;
+                    var bgSize = textSize + padding * 2;
 
                     if (!screenBounds.IntersectsWith(new RectangleF(bgPos.X, bgPos.Y, bgSize.X, bgSize.Y)))
                         continue;
@@ -751,12 +773,12 @@ namespace Atlas2
                     }
                 }
 
-                if (Settings.ShowShipsInFog)
+                if (!Settings.RoutesOnly && Settings.ShowShipsInFog)
                     DrawFogShips(drawList, panelRect, uiScale, allCenters);
                 else
                     fogShipIcons.Clear();
 
-                if (Settings.ShowUnchartedLeylines)
+                if (!Settings.RoutesOnly && Settings.ShowUnchartedLeylines)
                     DrawUnchartedLeylines(drawList, atlasUi, panelRect, uiScale, ImGui.GetMousePos(), shiftedCenters);
 
                 if (ritualPredictions.Count > 0)
@@ -777,7 +799,7 @@ namespace Atlas2
 
                 if (hideouts.Count > 0)
                 {
-                    if (Settings.ShowHideoutRewardLabels)
+                    if (!Settings.RoutesOnly && Settings.ShowHideoutRewardLabels)
                         DrawHideoutLabels(drawList, atlasUi, allCenters, panelRect, uiScale);
                     if (Settings.ShowHideoutRewardsWindow && selectedHideout.HasValue)
                         DrawHideoutRoute(drawList, shiftedCenters, screenBounds, uiScale,
@@ -875,6 +897,7 @@ namespace Atlas2
             hideouts.Clear();
             cachedRouteGraph = new Dictionary<StdTuple2D<int>, List<StdTuple2D<int>>>();
             cachedAccessible = new HashSet<StdTuple2D<int>>();
+            var blocked = new HashSet<StdTuple2D<int>>();
             var routingExcluded = new HashSet<StdTuple2D<int>>();
             foreach (var nd in nodeCache)
             {
@@ -885,12 +908,15 @@ namespace Atlas2
                 if (nd.Source.PlayerHideout is { } hideout)
                     hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
-                if (RoutingExcludedMaps.Contains(nd.InternalId))
+                // A blocked map cannot be an entry point, an intermediate node or a destination.
+                if (Settings.AvoidedMaps.Contains(nd.MapName))
+                    blocked.Add(nd.GridPosition);
+                else if (RoutingExcludedMaps.Contains(nd.InternalId))
                     routingExcluded.Add(nd.GridPosition); // never a start/pass-through (still a valid target)
                 else if (nd.State == AtlasNodeState.AccessibleNow)
                     cachedAccessible.Add(nd.GridPosition);
             }
-            cachedBfsTree = MultiSourceBfs(cachedRouteGraph, cachedAccessible, new HashSet<StdTuple2D<int>>(), routingExcluded);
+            cachedBfsTree = MultiSourceBfs(cachedRouteGraph, cachedAccessible, blocked, routingExcluded);
             foreach (var hideout in hideouts)
                 hideout.Path = PathFromAccessible(hideout.Grid, cachedBfsTree, cachedAccessible);
         }
@@ -1651,6 +1677,55 @@ namespace Atlas2
             ImGuiHelper.ToolTip(Zh("Maximum path length in maps to clear."));
             ImGui.SameLine();
             ImGui.Text(Zh(label));
+        }
+
+        private string avoidFilter = string.Empty;
+        private string[] knownMapNames;
+
+        private void DrawAvoidedMaps()
+        {
+            var title = PluginText.F("atlas.avoid", "Avoid maps ({0})", Settings.AvoidedMaps.Count);
+            if (!ImGui.TreeNode($"{title}###avoidMaps"))
+                return;
+
+            ImGui.TextWrapped(L("atlas.avoid_hint", "Checked maps cannot start, end or connect a route. If no detour fits the distance limit, the route is hidden."));
+            ImGui.InputTextWithHint("##avoidFilter", L("atlas.avoid_search", "Filter maps by name"), ref avoidFilter, 128);
+            ImGui.SameLine();
+            bool changed = ImGui.SmallButton(L("atlas.avoid_clear", "Clear selection"));
+            if (changed)
+                Settings.AvoidedMaps.Clear();
+
+            // Keep the stored names independent of display language and visible map bounds.
+            knownMapNames ??= PluginText.GetKeys(OverlayLanguage.ChineseSimplified)
+                .Where(key => key.StartsWith("map.", StringComparison.Ordinal))
+                .Select(key => key[4..]).OrderBy(name => name).ToArray();
+            if (ImGui.BeginChild("##avoidList", new Vector2(0, ImGui.GetTextLineHeightWithSpacing() * 10), ImGuiChildFlags.Borders))
+            {
+                var filter = avoidFilter.Trim();
+                foreach (var name in knownMapNames.Union(Settings.AvoidedMaps).ToArray())
+                {
+                    var label = MapLabel(name);
+                    if (!name.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                        !label.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    var selected = Settings.AvoidedMaps.Contains(name);
+                    if (ImGui.Checkbox($"{label}##avoid_{name}", ref selected))
+                    {
+                        if (selected) Settings.AvoidedMaps.Add(name);
+                        else Settings.AvoidedMaps.Remove(name);
+                        changed = true;
+                    }
+                    if (label != name)
+                    {
+                        ImGui.SameLine();
+                        ImGui.TextDisabled(name);
+                    }
+                }
+            }
+            ImGui.EndChild();
+            ImGui.TreePop();
+            if (changed)
+                nodeCache.Clear(); // Rebuild the multi-source tree before the next draw.
         }
 
         private void DrawUnifiedCategories()

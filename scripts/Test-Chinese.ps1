@@ -40,7 +40,7 @@ try {
         if (!$areas.ContainsKey($_)) { $errorsFound.Add("Unknown area ID: $_") }
         $areas[$_]
     })
-    $names += @($areas.Keys | Where-Object { $_ -match '^(Map|PlayerAtlas|Endgame|ExpeditionLogBook)' } | ForEach-Object { $areas[$_] })
+    $names += @($areas.Keys | Where-Object { $_ -match '^(Map|PlayerAtlas|Endgame|ExpeditionLogBook|Conquerors_.*Endgame)' } | ForEach-Object { $areas[$_] })
     foreach ($line in Get-Content Plugins/Atlas2/Atlas2Settings.cs -Encoding UTF8) {
         if ($line -match '^\s*AddNamed\(') {
             $names += @([regex]::Matches($line, '"([^"]+)"') | Select-Object -Skip 2 | ForEach-Object { $_.Groups[1].Value })

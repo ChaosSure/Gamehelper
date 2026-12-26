@@ -60,8 +60,11 @@ namespace Atlas2
         public Vector4 TemplePathColor = new(222f / 255f, 167f / 255f, 0f, 1f); // 222,167,0
         public int TempleMaxHops = 15;
 
+        public HashSet<string> AvoidedMaps = [];
+        public bool RoutesOnly = true;
+        public bool ShowRouteLabelsInRoutesOnly;
         public bool HideCompletedMaps = true;
-        public bool HideNotAccessibleMaps = false;
+        public bool HideNotAccessibleMaps = true;
         public bool ShowAtlasGraph = false;
         public Vector4 AtlasGraphLineColor = new(1f, 1f, 1f, 0.35f);
         public float AtlasGraphThickness = 5f;
@@ -88,12 +91,12 @@ namespace Atlas2
         public Dictionary<string, int> RitualRewardWeights = CreateDefaultRitualRewardWeights();
         public bool ShowMapBadges = true;
         public bool ShowMapCounts = false;
-        public bool ShowContent = true;
+        public bool ShowContent = false;
         public bool ShowNodeIndex = false;
         public bool ShowContentIcons = false;
         public float ContentIconSize = 48f;
         public bool ShowContentDebug = false;
-        public bool ShowBiomeBorder = true;
+        public bool ShowBiomeBorder = false;
         public float BiomeBorderThickness = 2.5f;
 
         public float PathLineThickness = 5f;
@@ -104,7 +107,7 @@ namespace Atlas2
         public float BaseWidth = 1920f;
         public float BaseHeight = 1080f;
         public Vector2 AnchorNudge = new(-8.5f, 45f);
-        public float ScaleMultiplier = 0.5f;
+        public float ScaleMultiplier = 1.069f;
 
         public List<MapGroupSettings> MapGroups = [];
         public string GroupNameInput = string.Empty;
@@ -123,8 +126,14 @@ namespace Atlas2
             AddNamed("Atlas Progression", "atlas_progression", new(0.55f, 0.27f, 0.07f, 1f), "Precursor Tower", "Ancient Gateway", "The Burning Monolith", "Western Gateway", "Eastern Gateway", "Western Enigma Chamber", "Eastern Enigma Chamber", "The Origin Tower");
             AddNamed("Quests", "quests", new(0f, 1f, 1f, 1f), "The Withered Willow");
             AddNamed("Ritual", "ritual", new(0.25f, 0f, 0.96f, 1f), "Caer Tarth", "Crux of Nothingness");
+            MapGroups[^1].DrawPath = true;
+            foreach (var target in MapGroups[^1].BuiltInTargets.Keys.ToList())
+                MapGroups[^1].BuiltInTargets[target] = target == "Crux of Nothingness";
             MapGroups[^1].BackgroundColor = new(1f, 1f, 1f, 0.85f);
             AddNamed("Breach", "breach", new(1f, 0.2f, 0.74f, 1f), "Hive Colony", "Hive Fortress");
+            MapGroups[^1].DrawPath = true;
+            foreach (var target in MapGroups[^1].BuiltInTargets.Keys.ToList())
+                MapGroups[^1].BuiltInTargets[target] = target == "Hive Colony";
             AddNamed("Expedition", "expedition", new(0.36f, 0.76f, 0.93f, 1f), "Barren Atoll", "Bleached Shoals", "Craggy Peninsula", "Exhumed Ruins", "Frigid Bluffs", "Grazed Prairie", "Lush Isle", "Moor of Fallen Skies", "Mournful Cliffside", "Obscure Island", "Scorched Cay", "Secluded Temple", "Sloughed Gully", "Sprawling Jungle", "Stagnant Basin", "The Chained Beast", "The Fallen Star", "Tomb of the Fallen Knight", "Ruins of Kingsmarch");
             var defaultExpeditionTargets = new HashSet<string>
             {
@@ -136,11 +145,15 @@ namespace Atlas2
             AddNamed("Abyss", "abyss", new(0.15f, 1f, 0f, 1f), "The Well of Souls");
             AddNamed("Temple", "temple", new(0.87f, 0.65f, 0f, 1f), "Vaal Ruins");
             AddNamed("Citadels", "arbiter", new(1f, 0f, 0f, 1f), "The Copper Citadel", "The Iron Citadel", "The Stone Citadel", "The Matriarch Halls", "The Patriarch Halls");
+            MapGroups[^1].DrawPath = true;
             MapGroups[^1].BackgroundColor = new(1f, 1f, 1f, 0.85f);
             AddNamed("Towers", "towers", new(0f, 0f, 0f, 0.85f), "Bluff", "Lost Towers", "Mesa", "Sinking Spire", "Alpine Ridge");
             MapGroups[^1].BackgroundColor = new(0.86f, 0f, 0.88f, 1f);
             AddNamed("Good", "good", new(1f, 1f, 0f, 1f), "Burial Bog", "Creek", "Rustbowl", "Sandspit", "Savannah", "Steaming Springs", "Steppe", "Wetlands", "Willow");
             AddNamed("Unique Maps", "unique", new(0f, 0f, 0f, 0.85f), "Ancient Gateway", "Castaway", "Eastern Gateway", "Freight", "Jado's Campsite", "Merchant's Campsite", "Moment of Zen", "Moor of Fallen Skies", "Precursor Tower", "Site of the Chosen", "The Ezomyte Megaliths", "The Fractured Lake", "The Silent Cave", "The Viridian Wildwood", "The Voyage", "Untainted Paradise", "Vaults of Kamasa", "Western Gateway");
+            MapGroups[^1].DrawPath = true;
+            foreach (var target in MapGroups[^1].BuiltInTargets.Keys.ToList())
+                MapGroups[^1].BuiltInTargets[target] = target == "Castaway";
             MapGroups[^1].BackgroundColor = new(1f, 0.56f, 0f, 1f);
             AddNamed("Special", "special", new(1f, 1f, 1f, 1f), "Ice Cave");
         }

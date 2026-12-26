@@ -72,6 +72,9 @@ namespace GameHelper.Localization
         public string Title(string key, string fallback, string id) =>
             $"{this.T(key, fallback)}###{id}";
 
+        /// <summary>Enumerates keys from one catalog without applying language fallback.</summary>
+        public IEnumerable<string> GetKeys(OverlayLanguage language) => this.GetResources(language).Keys;
+
         private bool TryGet(OverlayLanguage language, string key, out string value)
         {
             var resources = this.GetResources(language);

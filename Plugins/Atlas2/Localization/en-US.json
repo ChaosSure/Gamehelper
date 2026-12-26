@@ -1,4 +1,11 @@
 {
+  "atlas.avoid": "Avoid maps ({0})",
+  "atlas.avoid_hint": "Checked maps cannot start, end or connect a route. If no detour fits the distance limit, the route is hidden.",
+  "atlas.avoid_search": "Filter maps by name",
+  "atlas.avoid_clear": "Clear selection",
+  "atlas.routes_only": "Routes only",
+  "atlas.routes_only_hint": "Hide map labels, badges and other map overlays. Keep the selected routes and green starting points.",
+  "atlas.route_labels": "Show route destinations and distances",
   "atlas.graph_thickness": "Graph Line Thickness",
   "atlas.graph_outlines": "Outline Graph Lines",
   "atlas.graph_outline_thickness": "Graph Outline Thickness",
