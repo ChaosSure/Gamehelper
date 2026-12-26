@@ -31,7 +31,7 @@ try {
     $published = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $name = 'GameHelper-zh-CN-win-x64.zip'
     $zipPath = Join-Path $dist $name
-    foreach ($file in @('GameHelper.App.exe','GameHelper.App.dll','GameHelper.dll','Plugins/Atlas2/Atlas2.dll','LICENSE')) {
+    foreach ($file in @('GameHelper.App.exe','GameHelper.App.dll','GameHelper.dll','Plugins/Atlas2/Atlas2.dll','Plugins/RunecraftHelper/RunecraftHelper.dll','Plugins/RunecraftHelper/expedition2_recipes.json','LICENSE')) {
         if (!(Test-Path "$build/$file")) { throw "缺少 $file" }
     }
     foreach ($file in (git ls-files '*/Localization/zh-CN.json')) {

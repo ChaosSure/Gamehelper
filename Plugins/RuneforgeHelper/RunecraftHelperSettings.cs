@@ -17,8 +17,8 @@ namespace RunecraftHelper
     public sealed class RunecraftHelperSettings : IPSettings
     {
         // poe.ninja PoE2 league slug as it appears in the API "league" parameter (spaces become '+').
-        // Update each league launch. Default is the current league as of 2026-06-06.
-        public string League = "Runes of Aldur";
+        // Keep the default in sync with LootValue for new installations.
+        public string League = "Conquerors of Wraeclast";
 
         // How long cached prices stay valid before we re-fetch (minutes). Range enforced in the
         // UI slider (5–60).
@@ -43,7 +43,7 @@ namespace RunecraftHelper
         // Show a window listing, per nearby monolith, the candidate recipes (filtered by the
         // monolith's anchor rune + hole position) and their poe.ninja Exalted prices. The anchor is
         // read off the persistent Expedition2Encounter device, so it works out of the network bubble.
-        public bool ShowMonolithRewards = false;
+        public bool ShowMonolithRewards = true;
 
         // Hide candidate rewards whose unit Exalted price is below this (0 = show all, incl. unpriced).
         public float MonolithRewardsMinExalted = 0f;

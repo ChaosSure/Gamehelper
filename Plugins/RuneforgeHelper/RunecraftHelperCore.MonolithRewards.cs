@@ -179,6 +179,24 @@ namespace RunecraftHelper
             }
         }
 
+        private static bool ChineseRewards => GameHelper.Localization.OverlayLocalization.CurrentLanguage ==
+            GameHelper.Localization.OverlayLanguage.ChineseSimplified;
+
+        private static string RewardName(string name) => !ChineseRewards ? name : name switch
+        {
+            "Perfect Jeweller's Orb" => "完美工匠宝珠",
+            "Greater Jeweller's Orb" => "高阶工匠宝珠",
+            "Lesser Jeweller's Orb" => "低阶工匠宝珠",
+            "Divine Orb" => "神圣石",
+            "Exalted Orb" => "崇高石",
+            "Chaos Orb" => "混沌石",
+            "Mirror of Kalandra" => "卡兰德的魔镜",
+            "Orb of Annulment" => "剥离石",
+            "Orb of Chance" => "机会石",
+            "Vaal Orb" => "瓦尔宝珠",
+            _ => name,
+        };
+
         private void DrawMonolithRewardsWindow()
         {
             if (this.monolithViews.Count == 0) return;
@@ -186,6 +204,7 @@ namespace RunecraftHelper
             // Auto-resize to content: the window height follows the number of monoliths and grows/shrinks
             // as recipe tables are expanded/collapsed. The constraint keeps width sane and caps height so a
             // long list can't run off-screen (it scrolls past the cap instead).
+            ImGui.SetNextWindowPos(new Vector2(16f, 70f), ImGuiCond.FirstUseEver);
             ImGui.SetNextWindowSizeConstraints(new Vector2(260, 0), new Vector2(640, 900));
             if (ImGui.Begin(Zh("Monolith Rewards") + "###Monolith Rewards", ImGuiWindowFlags.AlwaysAutoResize))
             {
@@ -232,6 +251,19 @@ namespace RunecraftHelper
                     else
                         hdr = $"(anchor ?)  ·  {v.HoleCount} holes  ·  {v.Distance:F0}###m{v.EntityId}";
 
+                    if (ChineseRewards)
+                    {
+                        // Both recipe lists are sorted by descending stack value.
+                        string summary = "暂无候选奖励";
+                        if (v.Candidates.Count > 0)
+                        {
+                            var top = v.Candidates[0];
+                            var price = top.Priced ? $"约 {best:0.##} 崇高石" : "暂无报价";
+                            summary = $"候选 {RewardName(top.Reward)} ×{top.Count} · {price}";
+                        }
+                        hdr = $"{summary} · 距离 {v.Distance:F0}###m{v.EntityId}";
+                    }
+
                     // Header tint via the shared helper so it matches the map-overlay label exactly.
                     uint hdrColor = this.MonolithValueColor(best, maxBest, out bool colorHdr);
                     if (colorHdr) ImGui.PushStyleColor(ImGuiCol.Text, hdrColor);
@@ -267,7 +299,7 @@ namespace RunecraftHelper
 
                             ImGui.TableNextRow();
                             ImGui.TableSetColumnIndex(0);
-                            ImGui.Text(c.Reward);
+                            ImGui.TextUnformatted(RewardName(c.Reward));
                             if (ImGui.IsItemHovered()) ImGui.SetTooltip($"[{c.Size}] {c.Runes}");
                             ImGui.TableSetColumnIndex(1);
                             ImGui.Text(c.Count.ToString());
@@ -393,7 +425,7 @@ namespace RunecraftHelper
                     ImGui.TableSetColumnIndex(1); ImGui.Text(c.Size.ToString());
                     ImGui.TableSetColumnIndex(2); ImGui.Text(c.Full ? "N" : "RW");
                     ImGui.TableSetColumnIndex(3); ImGui.Text(c.Category.ToString());
-                    ImGui.TableSetColumnIndex(4); ImGui.Text(c.Reward);
+                    ImGui.TableSetColumnIndex(4); ImGui.TextUnformatted(RewardName(c.Reward));
                     ImGui.TableSetColumnIndex(5); ImGui.TextColored(grey, $"{c.RewardIdx} / {c.RewardId}");
                     ImGui.TableSetColumnIndex(6); ImGui.Text($"{c.MinLevel}-{c.MaxLevel}");
                     ImGui.TableSetColumnIndex(7); ImGui.Text(MarkAnchor(c.Runes, v.AnchorPos));
