@@ -555,11 +555,6 @@ namespace Atlas2
                     }
                 }
 
-                // Destination labels grouped by their actual first edge. Drawing is deferred until
-                // every route is known so each stack can be centered around that edge's midpoint.
-                var routeLabels = new Dictionary<(StdTuple2D<int> Start, StdTuple2D<int> FirstHop),
-                    List<(string Text, uint Color)>>();
-
                 foreach (var nd in nodeCache)
                 {
                     var mapName = nd.MapName;
@@ -601,6 +596,7 @@ namespace Atlas2
                     if (Settings.HideNotAccessibleMaps && notAccessible && !routeTarget)
                         continue;
 
+                    int? routeHops = null;
                     if (routeTarget)
                     {
                         float thickness = MathF.Max(1f, uiScale * Settings.PathLineThickness);
@@ -621,18 +617,20 @@ namespace Atlas2
                                 drawList.AddCircle(entryC, sr, DotOutlineColor, 0, MathF.Max(1f, sr * 0.35f));
                             }
 
-                            // Destination and path length at the midpoint of the first edge. Routes
-                            // sharing an entry stack on consecutive rows instead of drawing on top
-                            // of one another.
-                            if (path.Count >= 2 && (!Settings.RoutesOnly || Settings.ShowRouteLabelsInRoutesOnly))
+                            routeHops = hops;
+                            if (Settings.RoutesOnly && Settings.ShowRouteLabelsInRoutesOnly &&
+                                shiftedCenters.TryGetValue(path[^1], out var endpoint))
                             {
-                                var edge = (path[0], path[1]);
-                                if (!routeLabels.TryGetValue(edge, out var labels))
+                                var text = $"{MapLabel(mapName)} ({hops})";
+                                var size = ImGui.CalcTextSize(text);
+                                var pad = new Vector2(4f, 2f) * uiScale;
+                                if (TryPlaceRouteLabel(endpoint, size, pad, ImGui.GetIO().DisplaySize, thickness, out var pos))
                                 {
-                                    labels = new List<(string Text, uint Color)>();
-                                    routeLabels[edge] = labels;
+                                    drawList.ChannelsSetCurrent(ChannelLabels);
+                                    drawList.AddRectFilled(pos - pad, pos + size + pad,
+                                        ImGuiHelper.Color(new Vector4(0f, 0f, 0f, 1f)), 3f * uiScale);
+                                    drawList.AddText(pos, routeColor, text);
                                 }
-                                labels.Add(($"{MapLabel(mapName)} ({hops})", routeColor));
                             }
                         }
                     }
@@ -645,7 +643,10 @@ namespace Atlas2
                     if (nodeUi == null)
                         continue;
 
+                    // In full-map mode, reuse the destination's own label instead of drawing it twice.
                     var displayName = MapLabel(mapName);
+                    if (routeHops.HasValue)
+                        displayName += $" ({routeHops.Value})";
                     var textSize = ImGui.CalcTextSize(displayName);
                     var nodeCenter = nodeUi.Position + nodeUi.Size * 0.5f;
                     Vector2 drawPosition = nodeCenter - textSize * 0.5f + Settings.AnchorNudge;
@@ -751,28 +752,6 @@ namespace Atlas2
                 }
 
                 drawList.ChannelsSetCurrent(ChannelLabels);
-                foreach (var group in routeLabels)
-                {
-                    if (!shiftedCenters.TryGetValue(group.Key.Start, out var startCenter)
-                        || !shiftedCenters.TryGetValue(group.Key.FirstHop, out var firstHopCenter))
-                        continue;
-
-                    var midpoint = (startCenter + firstHopCenter) * 0.5f;
-                    float lineHeight = ImGui.GetTextLineHeight() + (4f * uiScale);
-                    float firstRowY = midpoint.Y - ((group.Value.Count - 1) * lineHeight * 0.5f);
-                    for (int row = 0; row < group.Value.Count; row++)
-                    {
-                        var label = group.Value[row];
-                        var labelSize = ImGui.CalcTextSize(label.Text);
-                        var labelPos = new Vector2(midpoint.X - (labelSize.X * 0.5f),
-                            firstRowY + (row * lineHeight) - (labelSize.Y * 0.5f));
-                        var labelPad = new Vector2(4f, 1f) * uiScale;
-                        drawList.AddRectFilled(labelPos - labelPad, labelPos + labelSize + labelPad,
-                            ImGuiHelper.Color(new Vector4(0f, 0f, 0f, 1f)), 3f * uiScale);
-                        drawList.AddText(labelPos, label.Color, label.Text);
-                    }
-                }
-
                 if (!Settings.RoutesOnly && Settings.ShowShipsInFog)
                     DrawFogShips(drawList, panelRect, uiScale, allCenters);
                 else
@@ -994,6 +973,21 @@ namespace Atlas2
             }
             path.Reverse();
             return path;
+        }
+
+        // Anchor to the same shifted center as the final line segment, even when routes share an entry.
+        private static bool TryPlaceRouteLabel(Vector2 endpoint, Vector2 size, Vector2 pad,
+            Vector2 viewport, float thickness, out Vector2 position)
+        {
+            position = default;
+            if (endpoint.X < 0 || endpoint.Y < 0 || endpoint.X >= viewport.X || endpoint.Y >= viewport.Y)
+                return false;
+
+            var gap = MathF.Max(10f, thickness * 1.6f) + pad.Y;
+            var x = Math.Clamp(endpoint.X - size.X / 2, pad.X, MathF.Max(pad.X, viewport.X - size.X - pad.X));
+            var y = endpoint.Y - gap - size.Y;
+            position = new Vector2(x, y < pad.Y ? endpoint.Y + gap : y);
+            return true;
         }
 
         private float PathOutlineWidth => Settings.PathOutlines ? Settings.PathOutlineThickness : 0f;

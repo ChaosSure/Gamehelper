@@ -62,7 +62,7 @@ namespace Atlas2
 
         public HashSet<string> AvoidedMaps = [];
         public bool RoutesOnly = true;
-        public bool ShowRouteLabelsInRoutesOnly;
+        public bool ShowRouteLabelsInRoutesOnly = true;
         public bool HideCompletedMaps = true;
         public bool HideNotAccessibleMaps = true;
         public bool ShowAtlasGraph = false;
