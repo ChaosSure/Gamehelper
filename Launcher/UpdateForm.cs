@@ -694,7 +694,7 @@ namespace Launcher
 
                 case UpdateFormPhase.Error:
 
-                    this.primaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "保留汉化，跳过更新");
+                    this.primaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "暂不更新，直接启动");
 
                     this.secondaryButton.Text = LauncherLocalization.L("Exit", "Beenden", "退出");
 
@@ -854,7 +854,7 @@ namespace Launcher
 
                 "Suche nach Updates auf GitHub...",
 
-                "正在 GitHub 上检查更新…");
+                "正在检查简体中文版更新…");
 
             this.progressBar.Visible = false;
 
@@ -955,7 +955,7 @@ namespace Launcher
                 offer.IsZipUpdate
                     ? $"Aktuell: v{offer.CurrentVersion}  ->  Neu: v{offer.RemoteVersion} (Vollstaendiges Paket)"
                     : $"Aktuell: v{offer.CurrentVersion}  ->  Neu: v{offer.RemoteVersion} ({offer.FileCount} Dateien)",
-                $"当前 v{offer.CurrentVersion} → 上游 v{offer.RemoteVersion}。安装上游版会覆盖本地汉化。");
+                $"当前 v{offer.CurrentVersion} → 中文版 v{offer.RemoteVersion}（保留中文和个人设置）");
 
             this.statusLabel.Text = LauncherLocalization.L("Release notes:", "Release Notes:", "更新说明：");
 
@@ -975,9 +975,9 @@ namespace Launcher
 
                 $"Jetzt aktualisieren (v{offer.RemoteVersion})",
 
-                $"安装上游版 v{offer.RemoteVersion}");
+                $"更新中文版 v{offer.RemoteVersion}");
 
-            this.secondaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "保留汉化，跳过更新");
+            this.secondaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "暂不更新，直接启动");
 
             this.primaryButton.Enabled = true;
 
@@ -1263,7 +1263,7 @@ namespace Launcher
 
             this.changelogTabs.Visible = false;
 
-            this.primaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "保留汉化，跳过更新");
+            this.primaryButton.Text = LauncherLocalization.L("Start without update", "Ohne Update starten", "暂不更新，直接启动");
 
             this.secondaryButton.Text = LauncherLocalization.L("Exit", "Beenden", "退出");
 

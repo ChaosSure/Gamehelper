@@ -225,6 +225,8 @@ function Test-LauncherDeploy {
 
     $required = @(
         "GameHelper.exe",
+        "GameHelper.App.exe",
+        "GameHelper.App.dll",
         "AsmResolver.dll",
         "AsmResolver.PE.dll",
         "AsmResolver.PE.File.dll",
@@ -455,8 +457,8 @@ try {
 
     # update.config.json wird nicht mehr benoetigt (oeffentliche GitHub Releases).
 
-    $appExe = Join-Path $PublishDir "GameHelper.App.exe"
-    if (-not (Test-Path $appExe)) { $appExe = Join-Path $PublishDir "GameHelper.exe" }
+    $appExe = Join-Path $PublishDir "GameHelper.exe"
+    if (-not (Test-Path $appExe)) { $appExe = Join-Path $PublishDir "GameHelper.App.exe" }
     $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($appExe)
     $buildVersion = if (-not [string]::IsNullOrEmpty($Version)) {
         $Version

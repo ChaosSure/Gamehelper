@@ -88,6 +88,13 @@ namespace Launcher
             string installDir,
             string currentVersion)
         {
+            if (manifest["channel"]?.ToString() != "zh-CN" ||
+                manifest["package"]?["name"]?.ToString() != "GameHelper-zh-CN-win-x64.zip")
+            {
+                LauncherLog.Write("Update check: expected a Simplified Chinese release.");
+                return new UpdateCheckResult();
+            }
+
             var remoteVersion = manifest["version"]?.ToString();
             if (string.IsNullOrEmpty(remoteVersion))
             {

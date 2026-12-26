@@ -1,6 +1,12 @@
 # GameHelper 简体中文版
 
-本分支基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper)，提供简中启动器、叠加层、插件设置和异界地图。下方原版说明中的 Releases 和下载器指向上游，安装后会覆盖本分支的程序。看到启动器提示时请选择 **保留汉化，跳过更新**。
+本分支基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper)，提供简中启动器、叠加层、插件设置和异界地图。
+
+**[下载最新简体中文 ZIP](https://github.com/ChaosSure/Gamehelper/releases/latest/download/GameHelper-zh-CN-win-x64.zip)** · [中文发布记录](https://github.com/ChaosSure/Gamehelper/releases)
+
+请安装 Windows x64 的 .NET 10 桌面运行时。第一次从旧包迁移时关闭程序，备份配置，解压中文 ZIP 到新目录，按需复制原来的 `configs` 和各插件的 `config`。不要复制旧 DLL、旧启动器或指向上游的 `github.config.json`。运行 `GameHelper.exe`，以后选择“更新中文版”即可。下方上游原版说明中的下载器和原版压缩包仍会覆盖汉化。
+
+启动器从 ChaosSure/Gamehelper 的最新发布检查更新，验证中文签名和安装包哈希。安装包不包含个人设置目录。独立插件源手动更新的 DLL 不在此保证范围内。
 
 ### 构建与使用
 
@@ -33,6 +39,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Sync-Upstream.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Test-Chinese.ps1
 dotnet build GameOverlay.sln -c Release
 ```
+
+### 发布后续中文更新（维护者）
+
+上游提交不会直接推给中文用户。完成合并、检查和推送后，在保存有初始签名私钥的电脑上，使用 PowerShell 7.4+ 和已登录 ChaosSure 的 Git Credential Manager 执行以下命令。
+
+```powershell
+pwsh -NoProfile -File scripts/Publish-Chinese.ps1 -Publish -Notes "同步上游并更新异界地图翻译"
+```
+
+省略 `-Publish` 可仅生成本地签名包。脚本基于已提交的干净源码构建，检查简中资源和签名，再上传到草稿并校验文件摘要。版本号取自主程序，同版本的改动用提交号区分发布标签，用发布时间判断更新。每次发布使用新提交。请妥善离线备份根目录的 `update-signing.key`，不要提交或公开私钥。丢失密钥后无法为现有客户端签发更新。请勿使用上游的 `scripts/publish.ps1` 发布中文版。
 
 ---
 

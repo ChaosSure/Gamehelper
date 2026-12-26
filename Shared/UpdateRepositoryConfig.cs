@@ -9,7 +9,7 @@ namespace Shared.UpdateSecurity
     /// </summary>
     public static class UpdateRepositoryConfig
     {
-        public const string DefaultRepository = "MordWraith/Gamehelper";
+        public const string DefaultRepository = "ChaosSure/Gamehelper";
         public const string GitHubHost = "https://github.com";
         public const string ManifestFileName = "manifest.json";
         public const string ManifestSignatureFileName = "manifest.sig";
@@ -27,6 +27,12 @@ namespace Shared.UpdateSecurity
 
         public static string FileDownloadUrl(string version, string packageFileName)
         {
+            // The signed package hash pins the exact build even when a newer release goes live.
+            if (packageFileName == "GameHelper-zh-CN-win-x64.zip")
+            {
+                return $"{GitHubHost}/{Repository}/releases/latest/download/{packageFileName}";
+            }
+
             var tag = version.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? version : $"v{version}";
             return $"{GitHubHost}/{Repository}/releases/download/{tag}/{packageFileName}";
         }
