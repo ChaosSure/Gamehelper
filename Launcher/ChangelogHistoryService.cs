@@ -49,7 +49,8 @@ namespace Launcher
             {
                 return LauncherLocalization.L(
                     "No release history available yet.",
-                    "Noch keine Release-Historie vorhanden.");
+                    "Noch keine Release-Historie vorhanden.",
+                    "暂无更新记录。");
             }
 
             var blocks = new List<string>();
@@ -66,7 +67,8 @@ namespace Launcher
                 {
                     blocks.Add(LauncherLocalization.L(
                         "  • Improvements and bug fixes.",
-                        "  • Verbesserungen und Fehlerbehebungen."));
+                        "  • Verbesserungen und Fehlerbehebungen.",
+                        "  • 改进与问题修复。"));
                 }
                 else
                 {

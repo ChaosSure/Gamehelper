@@ -1,4 +1,6 @@
-﻿namespace SimpleBars
+﻿using static GameHelper.Localization.ChineseUi;
+
+namespace SimpleBars
 {
     using System;
     using System.Numerics;
@@ -279,39 +281,39 @@
         /// </summary>
         public void Draw(bool isSelf = false, TextureLoader? textures = null, bool useGradientGlobal = false)
         {
-            ImGui.Text("NOTE: For going above/below the limit, or for manual editing, press CTRL + Left Mouse Button click.");
+            ImGui.Text(Zh("NOTE: For going above/below the limit, or for manual editing, press CTRL + Left Mouse Button click."));
             if (ImGui.BeginTable("config_table", 2))
             {
                 // Left column toggles (Self ordering)
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Enable bars", ref this.Enable);
+                ImGui.Checkbox(Zh("Enable bars"), ref this.Enable);
                 ImGui.TableNextColumn();
                 // Right column aligned control next to Enable: Shift
-                ImGuiHelper.Vector2SliderInt("Shift (x, y)", ImGui.GetColumnWidth(), ref this.Shift, -4000, 4000, -2500, 2500, ImGuiSliderFlags.Logarithmic);
+                ImGuiHelper.Vector2SliderInt(Zh("Shift (x, y)"), ImGui.GetColumnWidth(), ref this.Shift, -4000, 4000, -2500, 2500, ImGuiSliderFlags.Logarithmic);
 
                 // Use gradient textures (placed directly under Enable bars)
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Use gradient textures", ref this.UseGradientBars);
+                ImGui.Checkbox(Zh("Use gradient textures"), ref this.UseGradientBars);
                 ImGui.TableNextColumn();
                 // No right-side control
 
                 // Use circle dot mode
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Use circle dot", ref this.UseCircleDot);
+                ImGui.Checkbox(Zh("Use circle dot"), ref this.UseCircleDot);
                 ImGui.TableNextColumn();
-                ImGui.DragFloat("Circle scale", ref this.CircleScale, 0.01f, 0.5f, 3.0f, "%.2fx");
-                ImGui.TableNextColumn();
-                ImGui.Text("");
-                ImGui.TableNextColumn();
-                ImGui.DragFloat("Background radius", ref this.CircleBackgroundRadius, 0.5f, 0f, 128f, "%.1f px");
+                ImGui.DragFloat(Zh("Circle scale"), ref this.CircleScale, 0.01f, 0.5f, 3.0f, "%.2fx");
                 ImGui.TableNextColumn();
                 ImGui.Text("");
                 ImGui.TableNextColumn();
-                ImGui.ColorEdit4("Background dot", ref this.CircleBackgroundColor);
+                ImGui.DragFloat(Zh("Background radius"), ref this.CircleBackgroundRadius, 0.5f, 0f, 128f, "%.1f px");
                 ImGui.TableNextColumn();
                 ImGui.Text("");
                 ImGui.TableNextColumn();
-                ImGui.DragFloat("Arc offset (px)", ref this.CircleArcOffset, 0.5f, 0f, 128f, "%.1f px");
+                ImGui.ColorEdit4(Zh("Background dot"), ref this.CircleBackgroundColor);
+                ImGui.TableNextColumn();
+                ImGui.Text("");
+                ImGui.TableNextColumn();
+                ImGui.DragFloat(Zh("Arc offset (px)"), ref this.CircleArcOffset, 0.5f, 0f, 128f, "%.1f px");
 
                 // Spacer row before sections below
                 ImGui.TableNextColumn(); ImGui.Text("");
@@ -319,75 +321,75 @@
 
                 // Show ES Bar
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Show Energy Shield", ref this.ShowESBar);
+                ImGui.Checkbox(Zh("Show Energy Shield"), ref this.ShowESBar);
                 ImGui.TableNextColumn();
-                ImGui.ColorEdit4("ES Bar", ref this.ESColor);
+                ImGui.ColorEdit4(Zh("ES Bar"), ref this.ESColor);
                 if (isSelf && this.UseIndividualBarScale)
                 {
-                    ImGuiHelper.Vector2SliderInt("ES Scale (x, y)", ImGui.GetColumnWidth(), ref this.ESScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic);
+                    ImGuiHelper.Vector2SliderInt(Zh("ES Scale (x, y)"), ImGui.GetColumnWidth(), ref this.ESScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic);
                 }
 
                 // Show Health Bar
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Show Health", ref this.ShowHealthBar);
+                ImGui.Checkbox(Zh("Show Health"), ref this.ShowHealthBar);
                 ImGui.TableNextColumn();
-                ImGui.ColorEdit4("Healthbar", ref this.HealthbarColor);
+                ImGui.ColorEdit4(Zh("Healthbar"), ref this.HealthbarColor);
                 // Background color directly under Healthbar color
                 ImGui.TableNextColumn(); ImGui.Text("");
-                ImGui.TableNextColumn(); ImGui.ColorEdit4("Background", ref this.BackgroundColor);
+                ImGui.TableNextColumn(); ImGui.ColorEdit4(Zh("Background"), ref this.BackgroundColor);
                 if (isSelf && this.UseIndividualBarScale)
                 {
-                    if (ImGuiHelper.Vector2SliderInt("Health Scale (x, y)", ImGui.GetColumnWidth(), ref this.HealthScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic))
+                    if (ImGuiHelper.Vector2SliderInt(Zh("Health Scale (x, y)"), ImGui.GetColumnWidth(), ref this.HealthScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic))
                     {
                         this.UpdateGrauationsLocationData();
                     }
                 }
                 else
                 {
-                    if (ImGuiHelper.Vector2SliderInt("Scale (x, y)", ImGui.GetColumnWidth(), ref this.Scale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic))
+                    if (ImGuiHelper.Vector2SliderInt(Zh("Scale (x, y)"), ImGui.GetColumnWidth(), ref this.Scale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic))
                     {
                         this.UpdateGrauationsLocationData();
                     }
                 }
 
-                ImGuiHelper.ToolTip("By default texture is of height 16, " +
+                ImGuiHelper.ToolTip(Zh("By default texture is of height 16, " +
                     "If increasing the Y axis ruins the texture, " +
                     "feel free to modify the texture height via your fav texture editor. " +
-                    "This doesn't apply to x axis.");
+                    "This doesn't apply to x axis."));
                 // Show Mana Bar
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Show Mana", ref this.ShowManaBar);
+                ImGui.Checkbox(Zh("Show Mana"), ref this.ShowManaBar);
                 ImGui.TableNextColumn();
-                ImGui.ColorEdit4("Mana Bar", ref this.ManaColor);
+                ImGui.ColorEdit4(Zh("Mana Bar"), ref this.ManaColor);
                 if (isSelf && this.UseIndividualBarScale)
                 {
-                    ImGuiHelper.Vector2SliderInt("Mana Scale (x, y)", ImGui.GetColumnWidth(), ref this.ManaScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic);
+                    ImGuiHelper.Vector2SliderInt(Zh("Mana Scale (x, y)"), ImGui.GetColumnWidth(), ref this.ManaScale, MinBarScaleX, MaxBarScaleX, MinBarScaleY, MaxBarScaleY, ImGuiSliderFlags.Logarithmic);
                 }
 
                 // Visualize culling strike
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Visualize Culling Strike Range", ref this.ShowCullStrike);
+                ImGui.Checkbox(Zh("Visualize Culling Strike Range"), ref this.ShowCullStrike);
                 ImGui.TableNextColumn();
                 // No right-side control
 
                 // Show text
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("Show health+ES (absolute) as text", ref this.ShowText);
+                ImGui.Checkbox(Zh("Show health+ES (absolute) as text"), ref this.ShowText);
                 ImGui.TableNextColumn();
-                ImGui.ColorEdit4("Text Color", ref this.TextColor);
+                ImGui.ColorEdit4(Zh("Text Color"), ref this.TextColor);
                 ImGui.TableNextColumn(); ImGui.Text("");
-                ImGui.TableNextColumn(); ImGui.Checkbox("Show text background", ref this.ShowTextBackground);
+                ImGui.TableNextColumn(); ImGui.Checkbox(Zh("Show text background"), ref this.ShowTextBackground);
                 ImGui.TableNextColumn(); ImGui.Text("");
-                ImGui.TableNextColumn(); ImGui.ColorEdit4("Text background", ref this.TextBackgroundColor);
+                ImGui.TableNextColumn(); ImGui.ColorEdit4(Zh("Text background"), ref this.TextBackgroundColor);
 
                 // HP Gradation Marks
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("HP Gradation Marks", ref this.ShowHPGraduations);
-                ImGuiHelper.ToolTip("Graduation thickness depends on Font size. Also, Gradation marks are expensive to draw.");
+                ImGui.Checkbox(Zh("HP Gradation Marks"), ref this.ShowHPGraduations);
+                ImGuiHelper.ToolTip(Zh("Graduation thickness depends on Font size. Also, Gradation marks are expensive to draw."));
                 ImGui.TableNextColumn();
                 if (this.ShowHPGraduations)
                 {
-                    if (ImGui.DragInt("HP Marks##hpgrad", ref this.Graduations, 0.05f, 0, 9))
+                    if (ImGui.DragInt(Zh("HP Marks##hpgrad"), ref this.Graduations, 0.05f, 0, 9))
                     {
                         this.UpdateGrauationsLocationData();
                     }
@@ -401,11 +403,11 @@
                 if (isSelf)
                 {
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("ES Gradation Marks", ref this.ShowESGraduations);
+                    ImGui.Checkbox(Zh("ES Gradation Marks"), ref this.ShowESGraduations);
                     ImGui.TableNextColumn();
                     if (this.ShowESGraduations)
                     {
-                        ImGui.DragInt("ES Marks##esgrad", ref this.ESGraduations, 0.05f, 0, 9);
+                        ImGui.DragInt(Zh("ES Marks##esgrad"), ref this.ESGraduations, 0.05f, 0, 9);
                     }
                     else
                     {
@@ -415,13 +417,13 @@
 
                 // Left column: Bar Gap
                 ImGui.TableNextColumn();
-                ImGui.DragFloat("Bar Gap (px)", ref this.BarGap, 0.5f, 0f, 12f);
+                ImGui.DragFloat(Zh("Bar Gap (px)"), ref this.BarGap, 0.5f, 0f, 12f);
                 ImGui.TableNextColumn();
                 ImGui.Text("");
 
                 // Left column: Border thickness
                 ImGui.TableNextColumn();
-                ImGui.DragFloat("Border thickness", ref this.BorderThicknessScale, 0.05f, 0.25f, 4f);
+                ImGui.DragFloat(Zh("Border thickness"), ref this.BorderThicknessScale, 0.05f, 0.25f, 4f);
                 ImGui.TableNextColumn();
                 ImGui.Text("");
 
@@ -429,16 +431,16 @@
                 if (isSelf)
                 {
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Use individual bar scales (self)", ref this.UseIndividualBarScale);
+                    ImGui.Checkbox(Zh("Use individual bar scales (self)"), ref this.UseIndividualBarScale);
                     ImGui.TableNextColumn();
-                    ImGui.Text(this.UseIndividualBarScale ? "Using individual scales above" : "Uses main Scale/Health Scale");
+                    ImGui.Text(this.UseIndividualBarScale ? Zh("Using individual scales above") : Zh("Uses main Scale/Health Scale"));
                 }
                 ImGui.EndTable();
             }
 
             // --- Live Preview ---
             ImGui.Separator();
-            ImGui.Text("Preview");
+            ImGui.Text(Zh("Preview"));
             float pad = 1f;
             float borderThickness = MathF.Max(1f, ImGui.GetFontSize() / 12f) * this.BorderThicknessScale;
             float gradThickness = ImGui.GetFontSize() / 9f;

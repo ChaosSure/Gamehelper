@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace Autopot
 {
     using System;
@@ -172,37 +174,37 @@ namespace Autopot
 
         private void DrawVitalsColumn()
         {
-            ImGui.SeparatorText("Current Vitals");
-            DrawVitalBar("Life", lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
-            DrawVitalBar("Energy Shield", lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
-            DrawVitalBar("Mana", lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
+            ImGui.SeparatorText(Zh("Current Vitals"));
+            DrawVitalBar(Zh("Life"), lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
+            DrawVitalBar(Zh("Energy Shield"), lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
+            DrawVitalBar(Zh("Mana"), lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Vitals Overlay");
-            ImGui.Checkbox("Show in game", ref Settings.ShowVitalsOverlay);
+            ImGui.SeparatorText(Zh("Vitals Overlay"));
+            ImGui.Checkbox(Zh("Show in game"), ref Settings.ShowVitalsOverlay);
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Input Device");
+            ImGui.SeparatorText(Zh("Input Device"));
             DrawDeviceStatus();
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Bound Keys");
-            ImGui.Text($"Key 1: {Settings.Key1}");
-            ImGui.Text($"Key 2: {Settings.Key2}");
+            ImGui.SeparatorText(Zh("Bound Keys"));
+            ImGui.Text($"{Zh("Key 1")}: {Settings.Key1}");
+            ImGui.Text($"{Zh("Key 2")}: {Settings.Key2}");
         }
 
         private void DrawConfigurationColumn()
         {
-            ImGui.SeparatorText("Configuration");
-            ImGui.Checkbox("Enable AutoPot", ref Settings.EnableAutoPot);
+            ImGui.SeparatorText(Zh("Configuration"));
+            ImGui.Checkbox(Zh("Enable AutoPot"), ref Settings.EnableAutoPot);
             ImGui.SameLine();
             var statusColor = Settings.EnableAutoPot && serviceStatus == "Running"
                 ? new Vector4(0.3f, 1f, 0.3f, 1f)
                 : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(statusColor,
-                $"Service Status: {LocalizeServiceStatus(serviceStatus)}");
+                $"{Zh("Service Status")}: {Zh(LocalizeServiceStatus(serviceStatus))}");
             if (!string.IsNullOrEmpty(statusDetail))
-                ImGuiHelper.ToolTip(LocalizeReason(statusDetail));
+                ImGuiHelper.ToolTip(Zh(LocalizeReason(statusDetail)));
 
             ImGui.Spacing();
             DrawLogicModeCombo();
@@ -211,15 +213,15 @@ namespace Autopot
             DrawThresholdSliders();
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Safety (Auto-Logout)");
+            ImGui.SeparatorText(Zh("Safety (Auto-Logout)"));
             ImGui.TextDisabled(
-                "Returns to character select via connection drop.");
+                Zh("Returns to character select via connection drop."));
             DrawSafetyLogoutRow(ref Settings.HpDisconnectEnabled, ref Settings.HpDisconnectPercent, "##hpdc", "HP");
             DrawSafetyLogoutRow(ref Settings.EsDisconnectEnabled, ref Settings.EsDisconnectPercent, "##esdc", "ES");
             DrawSafetyLogoutRow(ref Settings.MpDisconnectEnabled, ref Settings.MpDisconnectPercent, "##mpdc", "MP");
             ImGui.SetNextItemWidth(220);
             ImGui.SliderInt(
-                "Cooldown after logout",
+                Zh("Cooldown after logout"),
                 ref Settings.SafetyLogoutCooldownSeconds,
                 0,
                 600,
@@ -227,36 +229,36 @@ namespace Autopot
                     ? "Off"
                     : $"{Settings.SafetyLogoutCooldownSeconds} s");
             ImGuiHelper.ToolTip(
-                "Prevents instant re-logout after reconnecting with low life/mana. 0 disables the timer.");
+                Zh("Prevents instant re-logout after reconnecting with low life/mana. 0 disables the timer."));
             ImGui.Checkbox(
-                "Re-arm only after vitals recover",
+                Zh("Re-arm only after vitals recover"),
                 ref Settings.SafetyLogoutRequireRecovery);
             ImGuiHelper.ToolTip(
-                "After a logout, auto-logout stays disabled until each enabled vital is above its threshold again.");
+                Zh("After a logout, auto-logout stays disabled until each enabled vital is above its threshold again."));
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Hotkeys");
-            DrawHotkeyRow("key1", "Key 1 (Life/Hybrid)",
+            ImGui.SeparatorText(Zh("Hotkeys"));
+            DrawHotkeyRow("key1", Zh("Key 1 (Life/Hybrid)"),
                 ref Settings.Key1Enabled, ref Settings.Key1);
-            DrawHotkeyRow("key2", "Key 2 (Mana/Utility)",
+            DrawHotkeyRow("key2", Zh("Key 2 (Mana/Utility)"),
                 ref Settings.Key2Enabled, ref Settings.Key2);
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Input Delays");
+            ImGui.SeparatorText(Zh("Input Delays"));
             ImGui.SetNextItemWidth(220);
-            ImGui.SliderInt("Key1 Delay", ref Settings.Key1DelayMs, 100, 10000,
+            ImGui.SliderInt(Zh("Key1 Delay"), ref Settings.Key1DelayMs, 100, 10000,
                 $"{Settings.Key1DelayMs} ms");
             ImGui.SetNextItemWidth(220);
-            ImGui.SliderInt("Key2 Delay", ref Settings.Key2DelayMs, 100, 10000,
+            ImGui.SliderInt(Zh("Key2 Delay"), ref Settings.Key2DelayMs, 100, 10000,
                 $"{Settings.Key2DelayMs} ms");
 
             ImGui.Spacing();
-            ImGui.Checkbox("Run in hideout", ref Settings.RunInHideout);
+            ImGui.Checkbox(Zh("Run in hideout"), ref Settings.RunInHideout);
         }
 
         private void DrawLogicModeCombo()
         {
-            if (ImGui.BeginCombo("Logic Mode", LogicModeLabels.Display(Settings.LogicMode)))
+            if (ImGui.BeginCombo(Zh("Logic Mode"), LogicModeLabels.Display(Settings.LogicMode)))
             {
                 foreach (var mode in LogicModeLabels.All)
                 {
@@ -306,7 +308,7 @@ namespace Autopot
         {
             ImGui.Checkbox($"##en{sliderId}", ref enabled);
             ImGui.SameLine();
-            ImGui.Text("Logout at");
+            ImGui.Text(Zh("Logout at"));
             ImGui.SameLine();
             ImGui.SetNextItemWidth(180);
             ImGui.SliderInt(sliderId, ref thresholdPercent, 1, 99, $"%d%% {vitalLabel}");
@@ -327,33 +329,33 @@ namespace Autopot
         {
             bool vigem = InputDeviceStatus.IsViGEmBusInstalled();
             if (vigem)
-                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), "ViGEmBus: Installed");
+                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), Zh("ViGEmBus: Installed"));
             else
             {
-                ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "ViGEmBus: Not installed");
+                ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), Zh("ViGEmBus: Not installed"));
                 ImGui.SameLine();
-                if (ImGui.SmallButton("[Download]"))
+                if (ImGui.SmallButton(Zh("[Download]")))
                     System.Diagnostics.Process.Start(new ProcessStartInfo(InputDeviceStatus.ViGEmDownloadLink) { UseShellExecute = true });
             }
 
             if (InputDeviceStatus.IsControllerConnected())
-                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), "Controller: Detected");
+                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), Zh("Controller: Detected"));
             else
-                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), "Controller: Not detected");
+                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), Zh("Controller: Not detected"));
 
             ImGui.Spacing();
             if (Core.GHSettings.EnableControllerMode)
-                ImGui.TextColored(new Vector4(1f, 0.75f, 0.2f, 1f), "PoE2 UI: Controller mode");
+                ImGui.TextColored(new Vector4(1f, 0.75f, 0.2f, 1f), Zh("PoE2 UI: Controller mode"));
             else
-                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), "PoE2 UI: Keyboard mode");
-            ImGuiHelper.ToolTip("In controller mode PoE2 ignores keyboard events — enable Controller bypass below.");
+                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), Zh("PoE2 UI: Keyboard mode"));
+            ImGuiHelper.ToolTip(Zh("In controller mode PoE2 ignores keyboard events — enable Controller bypass below."));
 
             ImGui.Spacing();
-            ImGui.Checkbox("Controller bypass (ViGEmBus)", ref Settings.BypassControllerMode);
+            ImGui.Checkbox(Zh("Controller bypass (ViGEmBus)"), ref Settings.BypassControllerMode);
             ImGuiHelper.ToolTip(
-                "Creates a virtual Xbox 360 controller via ViGEmBus and injects button presses\n" +
+                Zh("Creates a virtual Xbox 360 controller via ViGEmBus and injects button presses\n" +
                 "instead of keyboard events. Required when PoE2 is in controller mode.\n" +
-                "ViGEmBus driver must be installed.");
+                "ViGEmBus driver must be installed."));
 
             if (Settings.BypassControllerMode)
             {
@@ -365,9 +367,9 @@ namespace Autopot
                         $"ViGEm: {(_vigemStatus.Length > 0 ? _vigemStatus : "Initializing...")}");
 
                 ImGui.Spacing();
-                ImGui.TextDisabled("HP flask / Key1 button:");
+                ImGui.TextDisabled(Zh("HP flask / Key1 button:"));
                 DrawXboxButtonCombo("##ctrlbtn1", ref Settings.ControllerKey1Button);
-                ImGui.TextDisabled("MP flask / Key2 button:");
+                ImGui.TextDisabled(Zh("MP flask / Key2 button:"));
                 DrawXboxButtonCombo("##ctrlbtn2", ref Settings.ControllerKey2Button);
             }
         }
@@ -426,9 +428,9 @@ namespace Autopot
                 return;
             }
 
-            DrawVitalBar("Life", lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
-            DrawVitalBar("ES", lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
-            DrawVitalBar("Mana", lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
+            DrawVitalBar(Zh("Life"), lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
+            DrawVitalBar(Zh("ES"), lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
+            DrawVitalBar(Zh("Mana"), lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
             ImGui.End();
         }
 

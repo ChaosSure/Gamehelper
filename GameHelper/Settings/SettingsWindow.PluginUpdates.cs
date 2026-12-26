@@ -2,6 +2,8 @@
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
+using static GameHelper.Localization.ChineseUi;
+
 namespace GameHelper.Settings
 {
     using System;
@@ -415,7 +417,7 @@ namespace GameHelper.Settings
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(name);
+            ImGui.TextUnformatted(Zh(name));
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
             if (string.IsNullOrWhiteSpace(description))

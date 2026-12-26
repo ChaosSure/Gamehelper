@@ -2,6 +2,8 @@
 // Copyright (c) PlaceholderCompany. All rights reserved.
 // </copyright>
 
+using static GameHelper.Localization.ChineseUi;
+
 namespace SimpleBars
 {
     using System;
@@ -49,26 +51,26 @@ namespace SimpleBars
         /// <inheritdoc />
         public override void DrawSettings()
         {
-            ImGui.Text("Turn off in game health bars for best result.");
-            ImGui.Text("Disable the built-in HealthBars plugin when using SimpleBars.");
-            ImGui.Text("Enable/Disable plugin to reload textures.");
-            ImGui.Text($"Total Textures loaded: {this.textures.TotalTexturesLoaded}");
-            if (ImGui.CollapsingHeader("Common Configuration"))
+            ImGui.Text(Zh("Turn off in game health bars for best result."));
+            ImGui.Text(Zh("Disable the built-in HealthBars plugin when using SimpleBars."));
+            ImGui.Text(Zh("Enable/Disable plugin to reload textures."));
+            ImGui.Text($"{Zh("Total Textures loaded")}: {this.textures.TotalTexturesLoaded}");
+            if (ImGui.CollapsingHeader(Zh("Common Configuration")))
             {
                 if (ImGui.BeginTable("common_config_table", 2))
                 {
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Draw healthbars in town", ref this.Settings.DrawInTown);
+                    ImGui.Checkbox(Zh("Draw healthbars in town"), ref this.Settings.DrawInTown);
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Draw healthbars in hideout", ref this.Settings.DrawInHideout);
+                    ImGui.Checkbox(Zh("Draw healthbars in hideout"), ref this.Settings.DrawInHideout);
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Draw healthbars when game is in background", ref this.Settings.DrawWhenGameInBackground);
+                    ImGui.Checkbox(Zh("Draw healthbars when game is in background"), ref this.Settings.DrawWhenGameInBackground);
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Interpolate position", ref this.Settings.InterpolatePosition);
-                    ImGuiHelper.ToolTip("Enable this if your healthbar is stuttering.");
+                    ImGui.Checkbox(Zh("Interpolate position"), ref this.Settings.InterpolatePosition);
+                    ImGuiHelper.ToolTip(Zh("Enable this if your healthbar is stuttering."));
                     if (this.Settings.InterpolatePosition)
                     {
-                        if (ImGui.DragInt("Interpolation Rate", ref this.Settings.InterpolationRate, 1f, 1, 1000))
+                        if (ImGui.DragInt(Zh("Interpolation Rate"), ref this.Settings.InterpolationRate, 1f, 1, 1000))
                         {
                             if (this.Settings.InterpolationRate <= 0)
                             {
@@ -82,17 +84,17 @@ namespace SimpleBars
                     }
 
                     ImGui.TableNextColumn();
-                    ImGui.Text("white       magic      rare         unique");
-                    ImGui.DragInt4("Cull Strike (%health)", ref this.Settings.CullingStrikeRangePerRarity[0], 1, 0, 100);
+                    ImGui.Text(Zh("white       magic      rare         unique"));
+                    ImGui.DragInt4(Zh("Cull Strike (%health)"), ref this.Settings.CullingStrikeRangePerRarity[0], 1, 0, 100);
                     ImGui.TableNextColumn();
-                    ImGui.Checkbox("Use gradient textures globally", ref this.Settings.UseGradientBarsGlobal);
+                    ImGui.Checkbox(Zh("Use gradient textures globally"), ref this.Settings.UseGradientBarsGlobal);
                     ImGui.TableNextColumn();
                     // ShowManaRatherThanESOnSelf removed in SimpleBars fork.
                     ImGui.EndTable();
                 }
             }
 
-            if (ImGui.CollapsingHeader("Monster Configuration"))
+            if (ImGui.CollapsingHeader(Zh("Monster Configuration")))
             {
                 if (ImGui.BeginTabBar("monster_config"))
                 {
@@ -109,16 +111,16 @@ namespace SimpleBars
                 }
             }
 
-            if (ImGui.CollapsingHeader("POI Configuration"))
+            if (ImGui.CollapsingHeader(Zh("POI Configuration")))
             {
                 ImGui.SetNextItemWidth(ImGui.GetFontSize() * 10);
-                if(ImGui.InputInt("Group Number##poimonsterconfig", ref this.poiMonsterConfigToAdd) && this.poiMonsterConfigToAdd < 0)
+                if(ImGui.InputInt(Zh("Group Number##poimonsterconfig"), ref this.poiMonsterConfigToAdd) && this.poiMonsterConfigToAdd < 0)
                 {
                     this.poiMonsterConfigToAdd = 0;
                 }
 
                 ImGui.SameLine();
-                if (ImGui.Button("Add"))
+                if (ImGui.Button(Zh("Add")))
                 {
                     this.Settings.POIMonster.TryAdd(this.poiMonsterConfigToAdd, new());
                 }
@@ -147,7 +149,7 @@ namespace SimpleBars
                 }
             }
 
-            if (ImGui.CollapsingHeader("Player Configuration"))
+            if (ImGui.CollapsingHeader(Zh("Player Configuration")))
             {
                 if (ImGui.BeginTabBar("player_config"))
                 {
@@ -595,9 +597,9 @@ AfterBars:
             ImGui.SetNextWindowPos(new Vector2(Core.Overlay.Size.Width / 3f, Core.Overlay.Size.Height / 3f));
             if (ImGui.BeginPopup("POIConfigHealthbarDeleteConfirmation"))
             {
-                ImGui.Text($"Do you want to delete group {this.poiMonsterConfigToDelete} POI Monster healthbar config?");
+                ImGui.Text(string.Format(Zh("Do you want to delete group {0} POI Monster healthbar config?"), this.poiMonsterConfigToDelete));
                 ImGui.Separator();
-                if (ImGui.Button("Yes",
+                if (ImGui.Button(Zh("Yes"),
                     new Vector2(ImGui.GetContentRegionAvail().X / 2f, ImGui.GetTextLineHeight() * 2)))
                 {
                     _ = this.Settings.POIMonster.Remove(poiMonsterConfigToDelete);
@@ -605,7 +607,7 @@ AfterBars:
                 }
 
                 ImGui.SameLine();
-                if (ImGui.Button("No", new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight() * 2)))
+                if (ImGui.Button(Zh("No"), new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight() * 2)))
                 {
                     ImGui.CloseCurrentPopup();
                 }

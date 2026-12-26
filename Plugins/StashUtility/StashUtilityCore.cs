@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace StashUtility
 {
     using GameHelper;
@@ -281,7 +283,7 @@ namespace StashUtility
                 var settingsGameUi = Core.States.InGameStateObject.GameUi;
                 if (settingsGameUi != null && settingsGameUi.Address != IntPtr.Zero)
                 {
-                    ImGui.SeparatorText("Active Stash Processing Debug Info");
+                    ImGui.SeparatorText(Zh("Active Stash Processing Debug Info"));
                     bool isCoopMode = Core.GHSettings.EnableControllerMode && settingsGameUi.LeftPanel.Address != IntPtr.Zero;
                     if (isCoopMode)
                     {
@@ -291,7 +293,7 @@ namespace StashUtility
                         ImGui.Text($"P1 ActiveTab: 0x{coopDebug.P1ActiveTab.ToInt64():X}");
                         ImGui.Text($"P1 Status: {coopDebug.P1Status}");
                         
-                        if (coopDebug.P1TabsInfo != null && coopDebug.P1TabsInfo.Count > 0 && ImGui.TreeNode("P1 Tabs List Details"))
+                        if (coopDebug.P1TabsInfo != null && coopDebug.P1TabsInfo.Count > 0 && ImGui.TreeNode(Zh("P1 Tabs List Details")))
                         {
                             foreach (var info in coopDebug.P1TabsInfo)
                             {
@@ -306,7 +308,7 @@ namespace StashUtility
                         ImGui.Text($"P2 ActiveTab: 0x{coopDebug.P2ActiveTab.ToInt64():X}");
                         ImGui.Text($"P2 Status: {coopDebug.P2Status}");
 
-                        if (coopDebug.P2TabsInfo != null && coopDebug.P2TabsInfo.Count > 0 && ImGui.TreeNode("P2 Tabs List Details"))
+                        if (coopDebug.P2TabsInfo != null && coopDebug.P2TabsInfo.Count > 0 && ImGui.TreeNode(Zh("P2 Tabs List Details")))
                         {
                             foreach (var info in coopDebug.P2TabsInfo)
                             {
@@ -552,7 +554,7 @@ namespace StashUtility
                         {
                             ImGui.Text($"Rarity: {modsComp.Rarity}");
 
-                            if (modsComp.ImplicitMods.Count > 0 && ImGui.TreeNode("Implicit Mods"))
+                            if (modsComp.ImplicitMods.Count > 0 && ImGui.TreeNode(Zh("Implicit Mods")))
                             {
                                 foreach (var mod in modsComp.ImplicitMods)
                                 {
@@ -560,7 +562,7 @@ namespace StashUtility
                                 }
                                 ImGui.TreePop();
                             }
-                            if (modsComp.ExplicitMods.Count > 0 && ImGui.TreeNode("Explicit Mods"))
+                            if (modsComp.ExplicitMods.Count > 0 && ImGui.TreeNode(Zh("Explicit Mods")))
                             {
                                 foreach (var mod in modsComp.ExplicitMods)
                                 {
@@ -568,7 +570,7 @@ namespace StashUtility
                                 }
                                 ImGui.TreePop();
                             }
-                            if (modsComp.EnchantMods.Count > 0 && ImGui.TreeNode("Enchant Mods"))
+                            if (modsComp.EnchantMods.Count > 0 && ImGui.TreeNode(Zh("Enchant Mods")))
                             {
                                 foreach (var mod in modsComp.EnchantMods)
                                 {
@@ -594,7 +596,7 @@ namespace StashUtility
                         if (lastHoveredWaystone.TryGetComponent<Mods>(out var modsCompForDebug))
                         {
                             var allRawMods = modsCompForDebug.ImplicitMods.Concat(modsCompForDebug.ExplicitMods).Concat(modsCompForDebug.EnchantMods).ToList();
-                            if (allRawMods.Count > 0 && ImGui.TreeNode("Raw Game Memory Mods (For Matching)"))
+                            if (allRawMods.Count > 0 && ImGui.TreeNode(Zh("Raw Game Memory Mods (For Matching)")))
                             {
                                 foreach (var mod in allRawMods)
                                 {
@@ -615,7 +617,7 @@ namespace StashUtility
                         {
                             if (field.GetValue(lastHoveredWaystone) is System.Collections.Concurrent.ConcurrentDictionary<string, IntPtr> dict)
                             {
-                                if (ImGui.TreeNode("All Components (Raw Addresses)"))
+                                if (ImGui.TreeNode(Zh("All Components (Raw Addresses)")))
                                 {
                                     foreach (var kv in dict)
                                     {
@@ -952,7 +954,7 @@ namespace StashUtility
 
                                         string nameBuf = group.Name ?? string.Empty;
                                         ImGui.SetNextItemWidth(180f);
-                                        if (ImGui.InputText($"Group Name##name_{group.Id}", ref nameBuf, 50))
+                                        if (ImGui.InputText($"{Zh("Group Name")}##name_{group.Id}", ref nameBuf, 50))
                                         {
                                             group.Name = nameBuf;
                                             SaveSettings();
@@ -961,7 +963,7 @@ namespace StashUtility
                                         ImGui.SameLine();
                                         ImGui.SetNextItemWidth(140f);
                                         int minMatch = group.MinMatchCount;
-                                        if (ImGui.SliderInt($"Min Match##min_{group.Id}", ref minMatch, 1, 4))
+                                        if (ImGui.SliderInt($"{Zh("Min Match")}##min_{group.Id}", ref minMatch, 1, 4))
                                         {
                                             group.MinMatchCount = minMatch;
                                             SaveSettings();
@@ -970,7 +972,7 @@ namespace StashUtility
                                         if (groupList.Count > 1)
                                         {
                                             ImGui.SameLine();
-                                            if (ImGui.Button($"Delete Group##del_{group.Id}"))
+                                            if (ImGui.Button($"{Zh("Delete Group")}##del_{group.Id}"))
                                             {
                                                 groupList.RemoveAt(gIdx);
                                                 SaveSettings();
@@ -991,7 +993,7 @@ namespace StashUtility
                                             : allCatMods.Where(m => m.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
 
                                         ImGui.SetNextItemWidth(220f);
-                                        if (ImGui.InputText($"Search Mod##search_{searchKey}", ref filter, 100))
+                                        if (ImGui.InputText($"{Zh("Search Mod")}##search_{searchKey}", ref filter, 100))
                                         {
                                             jewelCategorySearchTerms[searchKey] = filter;
                                             jewelCategorySelectedIndices[searchKey] = 0;
@@ -1003,7 +1005,7 @@ namespace StashUtility
                                             string comboLabel = matchingMods[selIdx].Name;
 
                                             ImGui.SetNextItemWidth(450f);
-                                            if (ImGui.BeginCombo($"Select Mod##combo_{searchKey}", comboLabel))
+                                            if (ImGui.BeginCombo($"{Zh("Select Mod")}##combo_{searchKey}", comboLabel))
                                             {
                                                 for (int i = 0; i < matchingMods.Count; i++)
                                                 {
@@ -1019,7 +1021,7 @@ namespace StashUtility
 
                                             ImGui.SameLine();
                                             var targetMod = matchingMods[selIdx];
-                                            if (ImGui.Button($"Add Mod##add_mod_{searchKey}"))
+                                            if (ImGui.Button($"{Zh("Add Mod")}##add_mod_{searchKey}"))
                                             {
                                                 if (!group.ModPatternIds.Contains(targetMod.Id))
                                                 {
@@ -1036,7 +1038,7 @@ namespace StashUtility
                                         var activeGroupMods = allCatMods.Where(m => group.ModPatternIds.Contains(m.Id)).ToList();
                                         if (activeGroupMods.Count == 0)
                                         {
-                                            ImGui.TextDisabled("No modifiers added to this group profile yet.");
+                                            ImGui.TextDisabled(Zh("No modifiers added to this group profile yet."));
                                         }
                                         else
                                         {
@@ -1059,7 +1061,7 @@ namespace StashUtility
 
                                                     float reqRoll = group.ModRequiredMinRolls[mod.Id];
                                                     int intRoll = (int)reqRoll;
-                                                    if (ImGui.SliderInt($"Req. Min Roll##min_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll))
+                                                    if (ImGui.SliderInt($"{Zh("Req. Min Roll")}##min_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll))
                                                     {
                                                         group.ModRequiredMinRolls[mod.Id] = (float)intRoll;
                                                         SaveSettings();
@@ -3045,7 +3047,7 @@ namespace StashUtility
                     list[i] = val;
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Remove"))
+                if (ImGui.Button(Zh("Remove")))
                 {
                     toRemove = i;
                 }
@@ -3363,7 +3365,7 @@ namespace StashUtility
                 int intRoll = (int)requiredRoll;
                 ImGui.SetNextItemWidth(150f);
                 string formatStr = mod.Name.Contains("%") ? "%d%%" : "%d";
-                if (ImGui.SliderInt($"Req. Min Roll##min_{tabId}_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll, formatStr))
+                if (ImGui.SliderInt($"{Zh("Req. Min Roll")}##min_{tabId}_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll, formatStr))
                 {
                     profile.ModRequiredMinRolls[mod.Id] = (float)intRoll;
                     SaveSettings();

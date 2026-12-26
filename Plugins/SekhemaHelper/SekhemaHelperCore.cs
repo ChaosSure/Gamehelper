@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace SekhemaHelper
 {
     using GameHelper;
@@ -158,43 +160,43 @@ namespace SekhemaHelper
                 ColorSwatch("Debug Background", ref Settings.BackgroundColor);
                 // Force the Death-crystal route through an explicit crystal-id set (ignores active/collected
                 // state + room filter), to reproduce a routing bug with a known crystal set.
-                ImGui.InputText("Force Crystal IDs (route override)", ref Settings.HazardDebugCrystalIds, 128);
-                ImGuiHelper.ToolTip("Comma/space separated crystal entity ids (read from the yellow/grey id labels). Empty = normal room route.");
-                ImGui.Checkbox("Paint Walkable Grid (where can I walk)", ref Settings.HazardDebugDrawWalkable);
-                ImGuiHelper.ToolTip("Green = cells the game marks walkable, around the player. Shows why an A* leg goes straight (player on a non-walkable cell).");
+                ImGui.InputText(Zh("Force Crystal IDs (route override)"), ref Settings.HazardDebugCrystalIds, 128);
+                ImGuiHelper.ToolTip(Zh("Comma/space separated crystal entity ids (read from the yellow/grey id labels). Empty = normal room route."));
+                ImGui.Checkbox(Zh("Paint Walkable Grid (where can I walk)"), ref Settings.HazardDebugDrawWalkable);
+                ImGuiHelper.ToolTip(Zh("Green = cells the game marks walkable, around the player. Shows why an A* leg goes straight (player on a non-walkable cell)."));
                 if (Settings.HazardDebugDrawWalkable)
-                    ImGui.SliderFloat("Walkable Paint Radius", ref Settings.HazardDebugWalkableRadius, 50f, 1200f, "%.0f");
+                    ImGui.SliderFloat(Zh("Walkable Paint Radius"), ref Settings.HazardDebugWalkableRadius, 50f, 1200f, "%.0f");
                 // Dump every room's content FK pairs (+ the FloorData content vector) to
                 // config\fk_dump.txt on the next frame the Trial map is open.
-                if (ImGui.Button("Dump FK -> config\\fk_dump.txt"))
+                if (ImGui.Button(Zh("Dump FK -> config\\fk_dump.txt")))
                     this.dumpRequested = true;
-                if (ImGui.Button("Dump Honour candidates -> config\\honour_scan.txt"))
+                if (ImGui.Button(Zh("Dump Honour candidates -> config\\honour_scan.txt")))
                     this.scanHonourRequested = true;
-                ImGui.InputInt("Honour current", ref this.honourScanCur);
-                ImGui.InputInt("Honour max", ref this.honourScanMax);
-                if (ImGui.Button("Locate Honour by value -> config\\honour_byvalue.txt") &&
+                ImGui.InputInt(Zh("Honour current"), ref this.honourScanCur);
+                ImGui.InputInt(Zh("Honour max"), ref this.honourScanMax);
+                if (ImGui.Button(Zh("Locate Honour by value -> config\\honour_byvalue.txt")) &&
                     this.honourScanCur > 0 && this.honourScanMax > 0)
                     this.scanHonourByValueRequested = true;
-                if (ImGui.Button("Dump UI fingerprints -> config\\ui_fp_dump.txt"))
+                if (ImGui.Button(Zh("Dump UI fingerprints -> config\\ui_fp_dump.txt")))
                     this.dumpUiFpRequested = true;
 
                 // Whole-floor read (SanctumPlugin picks + placement records): draw every room (incl.
                 // UI-hidden) on the large map, and dump the floor + raw door bytes for edge-graph RE.
-                ImGui.Checkbox("Draw floor plots (all rooms on large map)", ref Settings.DebugDrawFloorPlots);
-                ImGuiHelper.ToolTip("Reads the client's terrain layout: every room's type+reward at its world position, incl. rooms the UI hides. Open the large map to see it.");
-                if (ImGui.Button("Dump floor -> config\\sekhema_floor_dump.txt"))
+                ImGui.Checkbox(Zh("Draw floor plots (all rooms on large map)"), ref Settings.DebugDrawFloorPlots);
+                ImGuiHelper.ToolTip(Zh("Reads the client's terrain layout: every room's type+reward at its world position, incl. rooms the UI hides. Open the large map to see it."));
+                if (ImGui.Button(Zh("Dump floor -> config\\sekhema_floor_dump.txt")))
                     this.dumpFloorRequested = true;
 
                 // --- Node->physical-room mapping research (open the Trial map for each action) ---
-                ImGui.SeparatorText("Room-mapping research");
-                ImGuiHelper.ToolTip("Collect ground-truth to reverse the server's (layer,room)->physical-room assignment. Keep the Trial map OPEN when pressing these.\n1) enter a fresh floor -> New floor snapshot\n2) in each room you visit -> Record current room\n3) at floor end -> Save floor\nRepeat for 8-15 floors; data lands in config\\sekhema_research\\dataset.jsonl.");
-                if (ImGui.Button("1) New floor snapshot"))
+                ImGui.SeparatorText(Zh("Room-mapping research"));
+                ImGuiHelper.ToolTip(Zh("Collect ground-truth to reverse the server's (layer,room)->physical-room assignment. Keep the Trial map OPEN when pressing these.\n1) enter a fresh floor -> New floor snapshot\n2) in each room you visit -> Record current room\n3) at floor end -> Save floor\nRepeat for 8-15 floors; data lands in config\\sekhema_research\\dataset.jsonl."));
+                if (ImGui.Button(Zh("1) New floor snapshot")))
                     this.researchNewFloorRequested = true;
                 ImGui.SameLine();
-                if (ImGui.Button("2) Record current room"))
+                if (ImGui.Button(Zh("2) Record current room")))
                     this.researchRecordRoomRequested = true;
                 ImGui.SameLine();
-                if (ImGui.Button("3) Save floor -> dataset.jsonl"))
+                if (ImGui.Button(Zh("3) Save floor -> dataset.jsonl")))
                     this.researchSaveFloorRequested = true;
                 ImGui.TextDisabled(FloorResearch.Status);
             }

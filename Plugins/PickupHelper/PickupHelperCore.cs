@@ -2,6 +2,8 @@
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
+using static GameHelper.Localization.ChineseUi;
+
 namespace PickupHelper
 {
     using System;
@@ -408,7 +410,7 @@ namespace PickupHelper
                 ImGui.Separator();
                 if (!haveItem)
                 {
-                    ImGui.Text("No ground item under cursor.");
+                    ImGui.Text(Zh("No ground item under cursor."));
                 }
                 else
                 {

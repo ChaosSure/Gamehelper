@@ -39,14 +39,14 @@ namespace Launcher
             };
 
             var yesButton = CreateButton(
-                LauncherLocalization.L("Yes", "Ja"),
+                LauncherLocalization.L("Yes", "Ja", "是"),
                 Color.FromArgb(92, 140, 240),
                 new Point(236, 128),
                 new Size(100, 32));
             yesButton.DialogResult = DialogResult.Yes;
 
             var noButton = CreateButton(
-                LauncherLocalization.L("No", "Nein"),
+                LauncherLocalization.L("No", "Nein", "否"),
                 Color.FromArgb(55, 58, 72),
                 new Point(344, 128),
                 new Size(100, 32));

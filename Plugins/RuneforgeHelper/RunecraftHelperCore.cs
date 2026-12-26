@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace RunecraftHelper
 {
     using System;
@@ -145,58 +147,58 @@ namespace RunecraftHelper
 
         public override void DrawSettings()
         {
-            ImGui.TextWrapped("RunecraftHelper: while the in-game Runeshape Combinations panel is open, the " +
+            ImGui.TextWrapped(Zh("RunecraftHelper: while the in-game Runeshape Combinations panel is open, the " +
                               "poe.ninja Exalted price is drawn on the right edge of each visible reward row. " +
-                              "The reward name shown is the game's own (any client language).");
+                              "The reward name shown is the game's own (any client language)."));
 
             ImGui.Spacing();
             ImGui.Separator();
 
-            ImGui.InputText("League", ref this.Settings.League, 64);
-            ImGui.SliderInt("Refresh interval (min)", ref this.Settings.CacheTtlMinutes, 5, 60);
+            ImGui.InputText(Zh("League"), ref this.Settings.League, 64);
+            ImGui.SliderInt(Zh("Refresh interval (min)"), ref this.Settings.CacheTtlMinutes, 5, 60);
 
             int colorMode = (int)this.Settings.ColorMode;
-            if (ImGui.Combo("Price color", ref colorMode,
-                    "Off\0Relative (vs. median on screen)\0Absolute (Exalted thresholds)\0"))
+            if (ImGui.Combo(Zh("Price color"), ref colorMode,
+                    Zh("Off\0Relative (vs. median on screen)\0Absolute (Exalted thresholds)\0")))
                 this.Settings.ColorMode = (RewardColorMode)colorMode;
 
-            ImGui.SliderFloat("Price X offset", ref this.Settings.OverlayXOffset, -400f, 400f, "%.0f px");
+            ImGui.SliderFloat(Zh("Price X offset"), ref this.Settings.OverlayXOffset, -400f, 400f, "%.0f px");
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Monolith rewards");
-            ImGui.Checkbox("Show monolith reward window", ref this.Settings.ShowMonolithRewards);
+            ImGui.SeparatorText(Zh("Monolith rewards"));
+            ImGui.Checkbox(Zh("Show monolith reward window"), ref this.Settings.ShowMonolithRewards);
             if (this.Settings.ShowMonolithRewards)
             {
-                ImGui.SliderFloat("Hide rewards under (ex)", ref this.Settings.MonolithRewardsMinExalted, 0f, 50f, "%.0f ex");
+                ImGui.SliderFloat(Zh("Hide rewards under (ex)"), ref this.Settings.MonolithRewardsMinExalted, 0f, 50f, "%.0f ex");
 
-                ImGui.InputFloat("Highlight threshold (ex)", ref this.Settings.MonolithHighlightThreshold, 1f, 10f, "%.0f");
+                ImGui.InputFloat(Zh("Highlight threshold (ex)"), ref this.Settings.MonolithHighlightThreshold, 1f, 10f, "%.0f");
                 if (this.Settings.MonolithHighlightThreshold < 0f) this.Settings.MonolithHighlightThreshold = 0f;
-                ImGui.TextDisabled("Tints a monolith's header by its best reward value: green at/above the\n" +
-                    "threshold, yellow from 0.6× up to it, none below. 0 = off (use Price color).");
+                ImGui.TextDisabled(Zh("Tints a monolith's header by its best reward value: green at/above the\n" +
+                    "threshold, yellow from 0.6× up to it, none below. 0 = off (use Price color)."));
 
-                ImGui.Checkbox("Draw value on map overlay", ref this.Settings.DrawMonolithValueOnMap);
+                ImGui.Checkbox(Zh("Draw value on map overlay"), ref this.Settings.DrawMonolithValueOnMap);
                 if (this.Settings.DrawMonolithValueOnMap)
                 {
-                    ImGui.TextDisabled("Paints each monolith's best value (ex) on the large-map overlay, like\n" +
+                    ImGui.TextDisabled(Zh("Paints each monolith's best value (ex) on the large-map overlay, like\n" +
                         "Radar's socket count (tinted by the threshold above). If it doesn't line\n" +
-                        "up with the monolith, match these to your Radar large-map settings:");
-                    ImGui.SliderFloat("Map value scale", ref this.Settings.MapValueScaleMultiplier, 0.1f, 3f, "%.2f");
-                    ImGui.SliderFloat("Map value X offset", ref this.Settings.MapValueXOffset, -200f, 200f, "%.0f");
-                    ImGui.SliderFloat("Map value Y offset", ref this.Settings.MapValueYOffset, -200f, 200f, "%.0f");
+                        "up with the monolith, match these to your Radar large-map settings:"));
+                    ImGui.SliderFloat(Zh("Map value scale"), ref this.Settings.MapValueScaleMultiplier, 0.1f, 3f, "%.2f");
+                    ImGui.SliderFloat(Zh("Map value X offset"), ref this.Settings.MapValueXOffset, -200f, 200f, "%.0f");
+                    ImGui.SliderFloat(Zh("Map value Y offset"), ref this.Settings.MapValueYOffset, -200f, 200f, "%.0f");
                 }
 
-                ImGui.TextDisabled("For each nearby monolith: its anchor rune + hole, and the candidate\n" +
+                ImGui.TextDisabled(Zh("For each nearby monolith: its anchor rune + hole, and the candidate\n" +
                     "recipes (from Expedition2Recipes.dat, filtered by the anchor) with\n" +
                     "poe.ninja Exalted prices. Reads the anchor off the persistent device,\n" +
-                    "so it works even out of the network bubble.");
+                    "so it works even out of the network bubble."));
             }
 
-            ImGui.Checkbox("Show monolith debug window", ref this.Settings.ShowWindow);
+            ImGui.Checkbox(Zh("Show monolith debug window"), ref this.Settings.ShowWindow);
             if (this.Settings.ShowWindow)
-                ImGui.TextDisabled("Pick a monolith and dump everything the offer rule uses (anchor/p/N,\n" +
+                ImGui.TextDisabled(Zh("Pick a monolith and dump everything the offer rule uses (anchor/p/N,\n" +
                     "sockets-vs-station N, area level, addresses, and every offered recipe with\n" +
                     "row/size/gate/category/reward/levels/rune pattern). 'Copy report' → clipboard\n" +
-                    "for reporting a game-vs-plugin mismatch.");
+                    "for reporting a game-vs-plugin mismatch."));
 
             ImGui.Spacing();
 
@@ -204,21 +206,21 @@ namespace RunecraftHelper
             var lastSync = this.priceCache.LastSyncUtc;
             string statusText = status switch
             {
-                PriceSyncStatus.Syncing => "syncing…",
+                PriceSyncStatus.Syncing => Zh("syncing…"),
                 PriceSyncStatus.Ready => lastSync == DateTime.MinValue
-                    ? "ready (no data yet)"
-                    : $"updated {FormatRelative(lastSync)} ago",
-                PriceSyncStatus.Error => $"error: {this.priceCache.LastError}",
-                _ => "idle",
+                    ? Zh("ready (no data yet)")
+                    : string.Format(Zh("updated {0} ago"), FormatRelative(lastSync)),
+                PriceSyncStatus.Error => $"{Zh("error")}: {this.priceCache.LastError}",
+                _ => Zh("idle"),
             };
 
-            ImGui.Text($"Status: {statusText}");
-            ImGui.Text($"Items cached: {this.priceCache.PriceCount}");
+            ImGui.Text($"{Zh("Status")}: {statusText}");
+            ImGui.Text($"{Zh("Items cached")}: {this.priceCache.PriceCount}");
             if (this.priceCache.DivineToExaltedRate > 0)
-                ImGui.Text($"1 Divine = {this.priceCache.DivineToExaltedRate:F2} Exalted");
+                ImGui.Text($"1 {Zh("Divine")} = {this.priceCache.DivineToExaltedRate:F2} {Zh("Exalted")}");
 
             ImGui.BeginDisabled(status == PriceSyncStatus.Syncing);
-            if (ImGui.Button("Refresh now"))
+            if (ImGui.Button(Zh("Refresh now")))
                 this.priceCache.StartRefresh(this.Settings.League, this.PriceCachePathname);
             ImGui.EndDisabled();
         }

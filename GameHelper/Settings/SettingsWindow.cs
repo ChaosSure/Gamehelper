@@ -2,6 +2,8 @@
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
+using static GameHelper.Localization.ChineseUi;
+
 namespace GameHelper.Settings
 {
     using System;
@@ -145,7 +147,7 @@ namespace GameHelper.Settings
 
             foreach (var container in enabledPlugins)
             {
-                DrawNavigationItem(PluginPageId(container.Name), container.Name);
+                DrawNavigationItem(PluginPageId(container.Name), Zh(container.Name));
             }
         }
 
@@ -189,7 +191,7 @@ namespace GameHelper.Settings
             {
                 var description = selectedPlugin.Plugin.GetDescription();
                 ImGuiTheme.SectionHeader(
-                    selectedPlugin.Name,
+                    Zh(selectedPlugin.Name),
                     string.IsNullOrWhiteSpace(description) ? null : description);
                 selectedPlugin.Plugin.DrawSettings();
                 return;

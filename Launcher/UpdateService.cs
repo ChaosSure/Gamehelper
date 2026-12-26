@@ -372,7 +372,8 @@ namespace Launcher
                 throw new InvalidOperationException(
                     LauncherLocalization.L(
                         "No downloaded update is ready to install.",
-                        "Kein heruntergeladenes Update zum Installieren bereit."));
+                        "Kein heruntergeladenes Update zum Installieren bereit.",
+                        "尚无可安装的更新。"));
             }
 
             var tempDir = GetStagingDirectory(stagedVersion!);
@@ -420,7 +421,8 @@ namespace Launcher
                 throw new InvalidOperationException(
                     LauncherLocalization.L(
                         "Could not start the update installer.",
-                        "Update-Installer konnte nicht gestartet werden."));
+                        "Update-Installer konnte nicht gestartet werden.",
+                        "无法启动更新安装程序。"));
             }
 
             LauncherLog.Write($"Update install gestartet (PID {started.Id}) fuer {launcherName}");

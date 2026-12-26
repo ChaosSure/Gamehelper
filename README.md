@@ -1,3 +1,43 @@
+# GameHelper 简体中文版
+
+本分支基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper)，提供简中启动器、叠加层、插件设置和异界地图。下方原版说明中的 Releases 和下载器指向上游，安装后会覆盖本分支的程序。看到启动器提示时请选择 **保留汉化，跳过更新**。
+
+### 构建与使用
+
+在 Windows x64 安装 .NET 10 SDK 后执行以下命令。
+
+```powershell
+git clone https://github.com/ChaosSure/Gamehelper.git
+cd Gamehelper
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+从 `publish` 目录运行 `GameHelper.exe`。新配置默认简体中文。旧配置保留原语言，可在 **General → UI Language → 简体中文** 切换。若有缺字，请在字体设置选择微软雅黑（`C:\Windows\Fonts\msyh.ttc`）和 `ChineseFull` 后应用。
+
+打开 **插件 → 异界地图（Atlas2）**。搜索支持中文、英文和两种逗号，例如 `严寒高岭，失落高塔,Creek`。自定义分组可填完整中文名。已有英文分组、内置目标和路线判断保留原始匹配值。名称对照 [PoE2DB 简中地图](https://poe2db.tw/cn/Maps) 与 [英文地图](https://poe2db.tw/us/Maps)，客户端版本和地区译名可能不同。
+
+### 合并上游并保留中文
+
+在本仓库的本地 main 分支保存好修改后运行以下命令。脚本从 MordWraith/main 合并，检查资源、格式占位符、异界名称和部分界面绑定，构建成功才生成本地合并提交。不会自动推送。
+
+```powershell
+git pull --ff-only origin main
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Sync-Upstream.ps1
+```
+
+通过后执行 `git push origin main`，再运行上面的构建命令刷新 `publish`。不要用强制同步或重置替换本分支。GitHub 的 Sync fork 不执行本地检查。
+
+若上游改动了同一行，Git 会暂停并显示冲突。用 `git status` 确认状态。保留上游逻辑和中文调用，修复后用 `git add` 暂存已解决的文件。新增地图请在 [Atlas2 资源](Plugins/Atlas2/Localization/zh-CN.json) 补入 `map.英文名`，插件文本在各自的 `Localization/zh-CN.json`，无资源键的旧控件译文在 [ChineseUi.cs](GameHelper/Localization/ChineseUi.cs)。手动检查上游新增的硬编码界面文字。重新运行以下两项检查，均通过后用 `git commit` 完成待处理的合并，再推送。如需取消正在进行的合并，使用 `git merge --abort`。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Test-Chinese.ps1
+dotnet build GameOverlay.sln -c Release
+```
+
+---
+
+## 上游原版说明
+
 # GameHelper
 
 GameHelper is a Windows x64 .NET overlay for **Path of Exile 2** with a plugin architecture. The launcher (`GameHelper.exe`) checks for updates, starts the overlay (`GameHelper.App.exe`), reads data from the running game process, and loads plugins from the `Plugins` folder.

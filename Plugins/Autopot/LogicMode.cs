@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace Autopot
 {
     /// <summary>Which vitals trigger Key 1 / Key 2 in simplified autopot logic.</summary>
@@ -14,7 +16,7 @@ namespace Autopot
 
     internal static class LogicModeLabels
     {
-        public static string Display(LogicMode mode) => DisplayEn(mode);
+        public static string Display(LogicMode mode) => Zh(DisplayEn(mode));
 
         private static string DisplayEn(LogicMode mode) => mode switch
         {

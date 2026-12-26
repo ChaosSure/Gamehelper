@@ -20,7 +20,8 @@ namespace Launcher
                 LauncherDialogs.ShowError(
                     LauncherLocalization.L(
                         $"GameHelper.App.exe was not found in:{Environment.NewLine}{installDir}",
-                        $"GameHelper.App.exe wurde nicht gefunden in:{Environment.NewLine}{installDir}"));
+                        $"GameHelper.App.exe wurde nicht gefunden in:{Environment.NewLine}{installDir}",
+                        $"未找到 GameHelper.App.exe，所在目录：{Environment.NewLine}{installDir}"));
                 return;
             }
 

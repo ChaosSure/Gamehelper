@@ -1,6 +1,9 @@
-﻿namespace Atlas2
+﻿using static GameHelper.Localization.ChineseUi;
+
+namespace Atlas2
 {
     using GameHelper;
+    using GameHelper.Localization;
     using GameHelper.Plugin;
     using GameHelper.RemoteObjects.Components;
     using GameHelper.RemoteObjects.States.InGameStateObjects;
@@ -92,6 +95,8 @@
         private readonly List<NodeData> nodeCache = new();
         private int cacheFrameCounter;
         private int cachedAtlasCount = -1;
+        private readonly Dictionary<string, string> mapLabels = new(StringComparer.OrdinalIgnoreCase);
+        private OverlayLanguage? labelLanguage;
         private const int CacheRefreshFrames = 20;       // rebuild static data ~3×/sec at 60fps
 
         // Content-only changes can reuse the routing graph and shortest paths.
@@ -161,15 +166,15 @@
         public override void DrawSettings()
         {
             #region SettingsUI
-            ImGui.SeparatorText("Search Maps");
-            ImGui.InputTextWithHint("Search Map", "You can search multiple maps at once using a comma separator ','", ref Settings.SearchQuery, 256);
+            ImGui.SeparatorText(Zh("Search Maps"));
+            ImGui.InputTextWithHint(Zh("Search Map"), Zh("You can search multiple maps at once using a comma separator ','"), ref Settings.SearchQuery, 256);
             ImGui.SameLine();
-            if (ImGui.SmallButton("Clear"))
+            if (ImGui.SmallButton(Zh("Clear")))
                 Settings.SearchQuery = string.Empty;
-            ImGui.SeparatorText("Show shortest path to");
+            ImGui.SeparatorText(Zh("Show shortest path to"));
             DrawUnifiedCategories();
 
-            ImGui.SliderFloat("Path Thickness", ref Settings.PathLineThickness, 1.0f, 8.0f);
+            ImGui.SliderFloat(Zh("Path Thickness"), ref Settings.PathLineThickness, 1.0f, 8.0f);
             ImGui.Checkbox(PluginText.Label("atlas.path_outlines", "Outline Paths", "pathOutlines"),
                 ref Settings.PathOutlines);
             ImGui.SameLine();
@@ -178,31 +183,31 @@
                 ImGui.SliderFloat(PluginText.Label("atlas.path_outline_thickness", "Path Outline Thickness", "pathOutlineThickness"),
                     ref Settings.PathOutlineThickness, 0.5f, 6f, "%.1f px");
 
-            ImGui.SeparatorText("Atlas Settings");
-            ImGui.Checkbox("Hide Completed Maps", ref Settings.HideCompletedMaps);
-            ImGui.Checkbox("Hide Not Accessible Maps", ref Settings.HideNotAccessibleMaps);
-            ImGui.Checkbox("Show Map Counts", ref Settings.ShowMapCounts);
-            ImGuiHelper.ToolTip("Draw connected-node and badge counts under each map label on the Atlas.");
-            ImGui.Checkbox("Show Content", ref Settings.ShowContent);
-            ImGuiHelper.ToolTip("Draw the node's content under each map label, using the known names.");
+            ImGui.SeparatorText(Zh("Atlas Settings"));
+            ImGui.Checkbox(Zh("Hide Completed Maps"), ref Settings.HideCompletedMaps);
+            ImGui.Checkbox(Zh("Hide Not Accessible Maps"), ref Settings.HideNotAccessibleMaps);
+            ImGui.Checkbox(Zh("Show Map Counts"), ref Settings.ShowMapCounts);
+            ImGuiHelper.ToolTip(Zh("Draw connected-node and badge counts under each map label on the Atlas."));
+            ImGui.Checkbox(Zh("Show Content"), ref Settings.ShowContent);
+            ImGuiHelper.ToolTip(Zh("Draw the node's content under each map label, using the known names."));
             ImGui.SameLine();
-            ImGui.Checkbox("Show Node Index (debug/RE)", ref Settings.ShowNodeIndex);
+            ImGui.Checkbox(Zh("Show Node Index (debug/RE)"), ref Settings.ShowNodeIndex);
             if (Settings.ShowContent)
             {
                 ImGui.Indent();
-                ImGui.Checkbox("Show Content Icons", ref Settings.ShowContentIcons);
+                ImGui.Checkbox(Zh("Show Content Icons"), ref Settings.ShowContentIcons);
                 if (Settings.ShowContentIcons)
-                    ImGui.SliderFloat("Content Icon Size", ref Settings.ContentIconSize, 16f, 64f);
-                ImGui.Checkbox("Debug Content", ref Settings.ShowContentDebug);
-                ImGuiHelper.ToolTip("Also show unmapped content as its raw 0x value (for identifying new content).");
+                    ImGui.SliderFloat(Zh("Content Icon Size"), ref Settings.ContentIconSize, 16f, 64f);
+                ImGui.Checkbox(Zh("Debug Content"), ref Settings.ShowContentDebug);
+                ImGuiHelper.ToolTip(Zh("Also show unmapped content as its raw 0x value (for identifying new content)."));
                 ImGui.Unindent();
             }
-            ImGui.Checkbox("Show Biome Border", ref Settings.ShowBiomeBorder);
+            ImGui.Checkbox(Zh("Show Biome Border"), ref Settings.ShowBiomeBorder);
             if (Settings.ShowBiomeBorder)
-                if (ImGui.TreeNode("Biome Settings"))
+                if (ImGui.TreeNode(Zh("Biome Settings")))
                 {
                     ImGui.SetNextItemWidth(180);
-                    ImGui.SliderFloat("Biome Border Thickness", ref Settings.BiomeBorderThickness, 1.0f, 6.0f);
+                    ImGui.SliderFloat(Zh("Biome Border Thickness"), ref Settings.BiomeBorderThickness, 1.0f, 6.0f);
 
                     if (ImGui.BeginTable("split", 3))
                     {
@@ -236,7 +241,7 @@
 
                             var label = string.IsNullOrWhiteSpace(info.Label) ? $"Biome {id}" : info.Label;
                             ImGui.SameLine();
-                            ImGui.Text(label);
+                            ImGui.Text(Zh(label));
                         }
                         ImGui.EndTable();
                     }
@@ -244,7 +249,7 @@
                     ImGui.TreePop();
                 }
 
-            ImGui.Checkbox("Show Atlas Graph", ref Settings.ShowAtlasGraph);
+            ImGui.Checkbox(Zh("Show Atlas Graph"), ref Settings.ShowAtlasGraph);
             if (Settings.ShowAtlasGraph)
             {
                 ImGui.SameLine();
@@ -258,24 +263,24 @@
                 if (Settings.AtlasGraphOutlines)
                     ImGui.SliderFloat(PluginText.Label("atlas.graph_outline_thickness", "Graph Outline Thickness", "graphOutlineThickness"),
                         ref Settings.AtlasGraphOutlineThickness, 0.5f, 6f, "%.1f px");
-                ImGui.SliderFloat("Graph X-Offset", ref Settings.AtlasGraphOffsetX, -200f, 200f);
-                ImGui.SliderFloat("Graph Y-Offset", ref Settings.AtlasGraphOffsetY, -200f, 200f);
+                ImGui.SliderFloat(Zh("Graph X-Offset"), ref Settings.AtlasGraphOffsetX, -200f, 200f);
+                ImGui.SliderFloat(Zh("Graph Y-Offset"), ref Settings.AtlasGraphOffsetY, -200f, 200f);
             }
 
-            if (ImGui.TreeNode("Uncharted Waters"))
+            if (ImGui.TreeNode(Zh("Uncharted Waters")))
             {
-                ImGui.Checkbox("Highlight hovered ship leylines", ref Settings.ShowUnchartedLeylines);
-                ImGuiHelper.ToolTip("Highlights the atlas nodes and connections revealed by the hovered Uncharted Waters ship.");
+                ImGui.Checkbox(Zh("Highlight hovered ship leylines"), ref Settings.ShowUnchartedLeylines);
+                ImGuiHelper.ToolTip(Zh("Highlights the atlas nodes and connections revealed by the hovered Uncharted Waters ship."));
                 if (Settings.ShowUnchartedLeylines)
                 {
-                    ImGui.ColorEdit4("Leyline Color", ref Settings.UnchartedLeylineColor);
-                    ImGui.SliderFloat("Leyline Thickness", ref Settings.UnchartedLeylineThickness, 1f, 12f);
+                    ImGui.ColorEdit4(Zh("Leyline Color"), ref Settings.UnchartedLeylineColor);
+                    ImGui.SliderFloat(Zh("Leyline Thickness"), ref Settings.UnchartedLeylineThickness, 1f, 12f);
                 }
 
-                ImGui.Checkbox("Show ships in fog", ref Settings.ShowShipsInFog);
-                ImGuiHelper.ToolTip("Marks Uncharted Waters ships that the game is not currently rendering.");
+                ImGui.Checkbox(Zh("Show ships in fog"), ref Settings.ShowShipsInFog);
+                ImGuiHelper.ToolTip(Zh("Marks Uncharted Waters ships that the game is not currently rendering."));
                 if (Settings.ShowShipsInFog)
-                    ImGui.SliderFloat("Ship Icon Size", ref Settings.ShipIconSize, 16f, 96f);
+                    ImGui.SliderFloat(Zh("Ship Icon Size"), ref Settings.ShipIconSize, 16f, 96f);
                 ImGui.TreePop();
             }
 
@@ -284,28 +289,28 @@
             ImGuiHelper.ToolTip(L("atlas.show_hideout_window_hint", "Groups loaded player hideouts by reward. Select a hideout to draw a route from the nearest accessible map."));
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_labels", "Show reward labels on hideouts", "Atlas2HideoutLabels"), ref Settings.ShowHideoutRewardLabels);
 
-            if (ImGui.TreeNode("Ritual Atlas Line"))
+            if (ImGui.TreeNode(Zh("Ritual Atlas Line")))
             {
-                ImGui.Checkbox("Predict Ritual mods", ref Settings.ShowRitualPrediction);
-                ImGuiHelper.ToolTip("Predicts the deterministic Rite modifiers for eligible Ritual-line routes.");
-                ImGui.Checkbox("Head of the King planner", ref Settings.ShowRitualPlanner);
-                ImGuiHelper.ToolTip("Lists and highlights Ritual routes and their predicted rewards while line mode is active.");
+                ImGui.Checkbox(Zh("Predict Ritual mods"), ref Settings.ShowRitualPrediction);
+                ImGuiHelper.ToolTip(Zh("Predicts the deterministic Rite modifiers for eligible Ritual-line routes."));
+                ImGui.Checkbox(Zh("Head of the King planner"), ref Settings.ShowRitualPlanner);
+                ImGuiHelper.ToolTip(Zh("Lists and highlights Ritual routes and their predicted rewards while line mode is active."));
                 if (Settings.ShowRitualPlanner)
                     DrawRewardWeightsTable();
                 ImGui.TreePop();
             }
 
-            ImGui.SeparatorText("Layout Settings");
+            ImGui.SeparatorText(Zh("Layout Settings"));
             var nudge = Settings.AnchorNudge;
-            if (ImGui.SliderFloat2("Layout Nudge (px)", ref nudge, -60f, 60f))
+            if (ImGui.SliderFloat2(Zh("Layout Nudge (px)"), ref nudge, -60f, 60f))
                 Settings.AnchorNudge = nudge;
-            ImGui.SliderFloat("Scale Multiplier", ref Settings.ScaleMultiplier, 0.5f, 3.0f);
+            ImGui.SliderFloat(Zh("Scale Multiplier"), ref Settings.ScaleMultiplier, 0.5f, 3.0f);
 
-            if (false && ImGui.TreeNode("Legacy Map Groups"))
+            if (false && ImGui.TreeNode(Zh("Legacy Map Groups")))
             {
-                ImGui.InputTextWithHint("##MapGroupName", "group name", ref Settings.GroupNameInput, 256);
+                ImGui.InputTextWithHint("##MapGroupName", Zh("group name"), ref Settings.GroupNameInput, 256);
                 ImGui.SameLine();
-                if (ImGui.Button("Add new map group"))
+                if (ImGui.Button(Zh("Add new map group")))
                 {
                     Settings.MapGroups.Add(new MapGroupSettings(Settings.GroupNameInput, Settings.DefaultBackgroundColor, Settings.DefaultFontColor));
                     Settings.GroupNameInput = string.Empty;
@@ -327,51 +332,51 @@
                             MoveMapGroup(i, 1);
                         }
                         ImGui.SameLine();
-                        if (ImGui.Button($"Rename Group##{i}"))
+                        if (ImGui.Button($"{Zh("Rename Group")}##{i}"))
                         {
                             NewGroupName = mapGroup.Name;
                             ImGui.OpenPopup($"RenamePopup##{i}");
                         }
                         ImGui.SameLine();
-                        if (ImGui.Button($"Delete Group##{i}"))
+                        if (ImGui.Button($"{Zh("Delete Group")}##{i}"))
                         {
                             DeleteMapGroup(i);
                         }
                         ImGui.SameLine();
                         ColorSwatch($"##MapGroupBackgroundColor{i}", ref mapGroup.BackgroundColor);
                         ImGui.SameLine();
-                        ImGui.Text("Background Color");
+                        ImGui.Text(Zh("Background Color"));
                         ImGui.SameLine();
                         ColorSwatch($"##MapGroupFontColor{i}", ref mapGroup.FontColor);
-                        ImGui.SameLine(); ImGui.Text("Font Color");
+                        ImGui.SameLine(); ImGui.Text(Zh("Font Color"));
 
                         for (int j = 0; j < mapGroup.Maps.Count; j++)
                         {
                             var mapName = mapGroup.Maps[j];
-                            if (ImGui.InputTextWithHint($"##MapName{i}-{j}", "map name", ref mapName, 256))
+                            if (ImGui.InputTextWithHint($"##MapName{i}-{j}", Zh("map name"), ref mapName, 256))
                                 mapGroup.Maps[j] = mapName;
 
                             ImGui.SameLine();
-                            if (ImGui.Button($"Delete##MapNameDelete{i}-{j}"))
+                            if (ImGui.Button($"{Zh("Delete")}##MapNameDelete{i}-{j}"))
                             {
                                 mapGroup.Maps.RemoveAt(j);
                                 break;
                             }
                         }
 
-                        if (ImGui.Button($"Add new map##AddNewMap{i}"))
+                        if (ImGui.Button($"{Zh("Add new map")}##AddNewMap{i}"))
                             mapGroup.Maps.Add(string.Empty);
 
                         if (ImGui.BeginPopupModal($"RenamePopup##{i}", ImGuiWindowFlags.AlwaysAutoResize))
                         {
-                            ImGui.InputText("New Name", ref NewGroupName, 256);
-                            if (ImGui.Button("OK"))
+                            ImGui.InputText(Zh("New Name"), ref NewGroupName, 256);
+                            if (ImGui.Button(Zh("OK")))
                             {
                                 mapGroup.Name = NewGroupName;
                                 ImGui.CloseCurrentPopup();
                             }
                             ImGui.SameLine();
-                            if (ImGui.Button("Cancel"))
+                            if (ImGui.Button(Zh("Cancel")))
                             {
                                 ImGui.CloseCurrentPopup();
                             }
@@ -410,6 +415,13 @@
 
             if (atlasCount <= 0 || atlasCount > 30000)
                 return;
+
+            if (labelLanguage != OverlayLocalization.CurrentLanguage)
+            {
+                nodeCache.Clear(); // Also rebuild the ritual planner's cached names.
+                mapLabels.Clear();
+                labelLanguage = OverlayLocalization.CurrentLanguage;
+            }
 
             if (++cacheFrameCounter >= CacheRefreshFrames || cachedAtlasCount != atlasCount || nodeCache.Count == 0)
             {
@@ -454,7 +466,7 @@
             List<string> searchList = [];
             if (doSearch)
             {
-                searchList = searchQuery
+                searchList = searchQuery.Replace('，', ',')
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Select(NormalizeName)
                     .Where(s => !string.IsNullOrWhiteSpace(s))
@@ -575,7 +587,8 @@
                     if (nodeUi == null)
                         continue;
 
-                    var textSize = ImGui.CalcTextSize(mapName);
+                    var displayName = MapLabel(mapName);
+                    var textSize = ImGui.CalcTextSize(displayName);
                     var nodeCenter = nodeUi.Position + nodeUi.Size * 0.5f;
                     Vector2 drawPosition = nodeCenter - textSize * 0.5f + Settings.AnchorNudge;
 
@@ -614,7 +627,7 @@
                                     labels = new List<(string Text, uint Color)>();
                                     routeLabels[edge] = labels;
                                 }
-                                labels.Add(($"{mapName} ({hops})", routeColor));
+                                labels.Add(($"{displayName} ({hops})", routeColor));
                             }
                         }
                         }
@@ -667,7 +680,7 @@
                     }
 
                     drawList.AddRectFilled(bgPos, bgPos + bgSize, ImGuiHelper.Color(backgroundColor), rounding);
-                    drawList.AddText(drawPosition, ImGuiHelper.Color(fontColor), mapName);
+                    drawList.AddText(drawPosition, ImGuiHelper.Color(fontColor), displayName);
 
                     if (Settings.ShowNodeIndex)
                     {
@@ -691,7 +704,7 @@
 
                     if (Settings.ShowMapCounts)
                     {
-                        var countText = $"Links: {nd.ConnectedGridPositions.Count}  Badges: {nd.BadgeCount}";
+                        var countText = PluginText.F("atlas.counts", "Links: {0}  Badges: {1}", nd.ConnectedGridPositions.Count, nd.BadgeCount);
                         var countTextSize = ImGui.CalcTextSize(countText);
                         var countPos = new Vector2(labelCenterX - countTextSize.X * 0.5f, nextRowTopY);
                         drawList.AddText(countPos, ImGuiHelper.Color(fontColor), countText);
@@ -709,7 +722,7 @@
                                 DrawContentIcons(drawList, nd.ContentIcons, labelCenterX, drawPosition.Y, uiScale);
                             foreach (var content in contentList)
                             {
-                                DrawContentLine(drawList, content, labelCenterX, ref nextRowTopY, rowGap, fontColor);
+                                DrawContentLine(drawList, ContentLabel(content), labelCenterX, ref nextRowTopY, rowGap, fontColor);
                             }
                         }
                     }
@@ -815,7 +828,7 @@
                 var hasGraphIdentity = map.ConnectedGridPositions.Count > 0;
                 var drawable = !string.IsNullOrWhiteSpace(mapName) || hasGraphIdentity;
                 if (string.IsNullOrWhiteSpace(mapName) && hasGraphIdentity)
-                    mapName = $"Unknown Map [{map.Index}]";
+                    mapName = PluginText.F("atlas.unknown", "Unknown Map [{0}]", map.Index);
 
                 var display = map.GetContentDisplayNames(includeUnmapped: false);
                 CategorizeContents(map.ContentNames, display, out var flags, out var contents);
@@ -868,7 +881,7 @@
                 if (BlocksRitual(nd))
                     ritualBlocked.Add(nd.GridPosition);
                 if (nd.Drawable)
-                    ritualGridNames[nd.GridPosition] = nd.MapName;
+                    ritualGridNames[nd.GridPosition] = MapLabel(nd.MapName);
                 if (nd.Source.PlayerHideout is { } hideout)
                     hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
@@ -1348,6 +1361,37 @@
             return true;
         }
 
+        // Keep the upstream name as the route key, including for existing saved groups.
+        private string MapLabel(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return name;
+            if (labelLanguage != OverlayLocalization.CurrentLanguage)
+                return PluginText.T("map." + name, name);
+            if (!mapLabels.TryGetValue(name, out var label))
+                mapLabels[name] = label = PluginText.T("map." + name, name);
+            return label;
+        }
+
+        // Token effects arrive with the magnitude already substituted. Keep raw
+        // content untouched for route detection and translate only the UI copy.
+        private static string ContentLabel(string text)
+        {
+            if (OverlayLocalization.CurrentLanguage != OverlayLanguage.ChineseSimplified)
+                return text;
+            var debug = text.IndexOf(" [0x", StringComparison.Ordinal);
+            if (debug > 0)
+                return ContentLabel(text[..debug]) + text[debug..];
+            var start = text.AsSpan().IndexOfAnyInRange('0', '9');
+            if (start < 0 || text.StartsWith("0x", StringComparison.Ordinal))
+                return Zh(text);
+            var end = start + 1;
+            while (end < text.Length && char.IsAsciiDigit(text[end]))
+                end++;
+            var template = text[..start] + "{0}" + text[end..];
+            return Zh(template).Replace("{0}", text[start..end]);
+        }
+
         private static string NormalizeName(string s) =>
             string.IsNullOrWhiteSpace(s)
                 ? s
@@ -1451,10 +1495,12 @@
                    node.RawContents.Any(content => content.Contains(text, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static bool MatchesCategory(MapGroupSettings category, NodeData node, string mapName,
+        private bool MatchesCategory(MapGroupSettings category, NodeData node, string mapName,
             bool searchActive, bool matchesSearch)
         {
-            if (category.Maps.Any(map => NormalizeName(map).Equals(mapName, StringComparison.OrdinalIgnoreCase)))
+            if (category.Maps.Any(map =>
+                string.Equals(NormalizeName(map), mapName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(NormalizeName(map), MapLabel(mapName), StringComparison.OrdinalIgnoreCase)))
                 return true;
 
             bool Enabled(string label) => category.BuiltInTargets.TryGetValue(label, out var enabled) && enabled;
@@ -1492,9 +1538,11 @@
             return Luminance(background) > Luminance(foreground) ? background : foreground;
         }
 
-        private static bool MatchesSearch(NodeData node, string mapName, string searchTerm)
+        private bool MatchesSearch(NodeData node, string mapName, string searchTerm)
         {
             return mapName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   MapLabel(mapName).Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   node.ContentDisplay.Any(content => ContentLabel(content).Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
                    HasAtlasContent(node, searchTerm);
         }
 
@@ -1600,9 +1648,9 @@
             ImGui.SameLine();
             ImGui.SetNextItemWidth(80);
             ImGui.SliderInt($"##{label}Hops", ref maxHops, 1, 200);
-            ImGuiHelper.ToolTip("Maximum path length in maps to clear.");
+            ImGuiHelper.ToolTip(Zh("Maximum path length in maps to clear."));
             ImGui.SameLine();
-            ImGui.Text(label);
+            ImGui.Text(Zh(label));
         }
 
         private void DrawUnifiedCategories()
@@ -1614,48 +1662,49 @@
                 ImGui.Checkbox("##route", ref category.DrawPath);
                 ImGui.SameLine();
                 ColorSwatch("##pathText", ref category.FontColor);
-                ImGuiHelper.ToolTip("Node-text color. The path automatically uses the more colorful of the text and background colors.");
+                ImGuiHelper.ToolTip(Zh("Node-text color. The path automatically uses the more colorful of the text and background colors."));
                 ImGui.SameLine();
                 ColorSwatch("##background", ref category.BackgroundColor);
-                ImGuiHelper.ToolTip("Node background color. The path automatically uses the more colorful of the text and background colors.");
+                ImGuiHelper.ToolTip(Zh("Node background color. The path automatically uses the more colorful of the text and background colors."));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(75);
                 ImGui.SliderInt("##hops", ref category.MaxHops, 1, 200);
                 ImGui.SameLine();
-                bool open = ImGui.TreeNode($"{category.Name}##category");
+                var title = string.IsNullOrEmpty(category.BuiltInKey) ? category.Name : Zh(category.Name);
+                bool open = ImGui.TreeNode($"{title}###category");
                 if (open)
                 {
                     ImGui.Indent(16f);
-                    if (ImGui.SmallButton("Up") && i > 0) MoveMapGroup(i, -1);
+                    if (ImGui.SmallButton(Zh("Up")) && i > 0) MoveMapGroup(i, -1);
                     ImGui.SameLine();
-                    if (ImGui.SmallButton("Down") && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
+                    if (ImGui.SmallButton(Zh("Down")) && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SetNextItemWidth(260);
-                        ImGui.InputText("Category name", ref category.Name, 256);
+                        ImGui.InputText(Zh("Category name"), ref category.Name, 256);
                     }
 
                     var targetNames = category.BuiltInTargets.Keys.ToList();
                     foreach (var target in targetNames)
                     {
                         bool enabled = category.BuiltInTargets[target];
-                        if (ImGui.Checkbox($"{target}##fixed", ref enabled)) category.BuiltInTargets[target] = enabled;
+                        if (ImGui.Checkbox($"{MapLabel(Zh(target))}###fixed{target}", ref enabled)) category.BuiltInTargets[target] = enabled;
                     }
 
                     for (int j = 0; j < category.Maps.Count; j++)
                     {
                         var map = category.Maps[j];
                         ImGui.SetNextItemWidth(260);
-                        if (ImGui.InputTextWithHint($"##map{j}", "map name", ref map, 256)) category.Maps[j] = map;
+                        if (ImGui.InputTextWithHint($"##map{j}", Zh("map name"), ref map, 256)) category.Maps[j] = map;
                         ImGui.SameLine();
                         if (ImGui.SmallButton($"Remove##map{j}")) { category.Maps.RemoveAt(j); break; }
                     }
-                    if (ImGui.SmallButton("Add map")) category.Maps.Add(string.Empty);
+                    if (ImGui.SmallButton(Zh("Add map"))) category.Maps.Add(string.Empty);
 
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SameLine();
-                        if (ImGui.SmallButton("Delete category"))
+                        if (ImGui.SmallButton(Zh("Delete category")))
                         {
                             Settings.MapGroups.RemoveAt(i);
                             ImGui.Unindent(16f);
@@ -1670,9 +1719,9 @@
                 ImGui.PopID();
             }
 
-            ImGui.InputTextWithHint("##newCategory", "new category name", ref Settings.GroupNameInput, 256);
+            ImGui.InputTextWithHint("##newCategory", Zh("new category name"), ref Settings.GroupNameInput, 256);
             ImGui.SameLine();
-            if (ImGui.Button("Add category") && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
+            if (ImGui.Button(Zh("Add category")) && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
             {
                 Settings.MapGroups.Add(new MapGroupSettings(Settings.GroupNameInput.Trim(), Settings.DefaultBackgroundColor, Settings.DefaultFontColor));
                 Settings.GroupNameInput = string.Empty;

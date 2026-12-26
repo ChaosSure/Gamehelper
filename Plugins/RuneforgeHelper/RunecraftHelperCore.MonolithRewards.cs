@@ -1,3 +1,5 @@
+using static GameHelper.Localization.ChineseUi;
+
 namespace RunecraftHelper
 {
     using System;
@@ -185,7 +187,7 @@ namespace RunecraftHelper
             // as recipe tables are expanded/collapsed. The constraint keeps width sane and caps height so a
             // long list can't run off-screen (it scrolls past the cap instead).
             ImGui.SetNextWindowSizeConstraints(new Vector2(260, 0), new Vector2(640, 900));
-            if (ImGui.Begin("Monolith Rewards", ImGuiWindowFlags.AlwaysAutoResize))
+            if (ImGui.Begin(Zh("Monolith Rewards") + "###Monolith Rewards", ImGuiWindowFlags.AlwaysAutoResize))
             {
                 float min = this.Settings.MonolithRewardsMinExalted;
 
@@ -250,10 +252,10 @@ namespace RunecraftHelper
                             ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.SizingStretchProp,
                             new Vector2(430f, 0f)))
                     {
-                        ImGui.TableSetupColumn("Reward", ImGuiTableColumnFlags.WidthStretch);
-                        ImGui.TableSetupColumn("x", ImGuiTableColumnFlags.WidthFixed, 26f);
-                        ImGui.TableSetupColumn("Unit", ImGuiTableColumnFlags.WidthFixed, 58f);
-                        ImGui.TableSetupColumn("Total", ImGuiTableColumnFlags.WidthFixed, 62f);
+                        ImGui.TableSetupColumn(Zh("Reward"), ImGuiTableColumnFlags.WidthStretch);
+                        ImGui.TableSetupColumn(Zh("x"), ImGuiTableColumnFlags.WidthFixed, 26f);
+                        ImGui.TableSetupColumn(Zh("Unit"), ImGuiTableColumnFlags.WidthFixed, 58f);
+                        ImGui.TableSetupColumn(Zh("Total"), ImGuiTableColumnFlags.WidthFixed, 62f);
                         ImGui.TableHeadersRow();
 
                         int shown = 0;
@@ -309,7 +311,7 @@ namespace RunecraftHelper
         private void DrawMonolithDebugWindow()
         {
             ImGui.SetNextWindowSize(new Vector2(680, 460), ImGuiCond.FirstUseEver);
-            if (!ImGui.Begin("Monolith Debug###RunecraftMonolithDebug"))
+            if (!ImGui.Begin(Zh("Monolith Debug") + "###RunecraftMonolithDebug"))
             {
                 ImGui.End();
                 return;
@@ -317,7 +319,7 @@ namespace RunecraftHelper
 
             if (this.monolithViews.Count == 0)
             {
-                ImGui.TextDisabled("No monoliths detected in this area.");
+                ImGui.TextDisabled(Zh("No monoliths detected in this area."));
                 ImGui.End();
                 return;
             }
@@ -334,7 +336,7 @@ namespace RunecraftHelper
             }
             if (this.monolithDebugSel < 0 || this.monolithDebugSel >= labels.Length) this.monolithDebugSel = 0;
             ImGui.SetNextItemWidth(420f);
-            ImGui.Combo("Monolith", ref this.monolithDebugSel, labels, labels.Length);
+            ImGui.Combo(Zh("Monolith"), ref this.monolithDebugSel, labels, labels.Length);
 
             var v = this.monolithViews[this.monolithDebugSel];
             var red = new Vector4(1f, 0.45f, 0.45f, 1f);
@@ -363,7 +365,7 @@ namespace RunecraftHelper
             if (!string.IsNullOrEmpty(v.SmStates))
                 ImGui.TextColored(grey, $"SM states: {v.SmStates}");
 
-            if (ImGui.Button("Copy report"))
+            if (ImGui.Button(Zh("Copy report")))
                 ImGui.SetClipboardText(BuildDebugReport(v));
             ImGui.SameLine();
             ImGui.TextDisabled($"{v.Candidates.Count} recipe(s) offered");
@@ -373,14 +375,14 @@ namespace RunecraftHelper
                     ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.ScrollY |
                     ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Resizable))
             {
-                ImGui.TableSetupColumn("row", ImGuiTableColumnFlags.WidthFixed, 44f);
-                ImGui.TableSetupColumn("sz", ImGuiTableColumnFlags.WidthFixed, 26f);
-                ImGui.TableSetupColumn("gate", ImGuiTableColumnFlags.WidthFixed, 40f);
-                ImGui.TableSetupColumn("cat", ImGuiTableColumnFlags.WidthFixed, 28f);
-                ImGui.TableSetupColumn("reward", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("FK / Id", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("lvl", ImGuiTableColumnFlags.WidthFixed, 56f);
-                ImGui.TableSetupColumn("holes (anchor in [])", ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(Zh("row"), ImGuiTableColumnFlags.WidthFixed, 44f);
+                ImGui.TableSetupColumn(Zh("sz"), ImGuiTableColumnFlags.WidthFixed, 26f);
+                ImGui.TableSetupColumn(Zh("gate"), ImGuiTableColumnFlags.WidthFixed, 40f);
+                ImGui.TableSetupColumn(Zh("cat"), ImGuiTableColumnFlags.WidthFixed, 28f);
+                ImGui.TableSetupColumn(Zh("reward"), ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(Zh("FK / Id"), ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(Zh("lvl"), ImGuiTableColumnFlags.WidthFixed, 56f);
+                ImGui.TableSetupColumn(Zh("holes (anchor in [])"), ImGuiTableColumnFlags.WidthStretch);
                 ImGui.TableSetupScrollFreeze(0, 1);
                 ImGui.TableHeadersRow();
 

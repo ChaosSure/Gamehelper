@@ -29,12 +29,14 @@ namespace Launcher
                 var incompleteHint = ex.Message.Contains("AsmResolver", StringComparison.OrdinalIgnoreCase)
                     ? Environment.NewLine + Environment.NewLine + LauncherLocalization.L(
                         "Installation incomplete. Delete the folder and run GameHelperDownloader again into an empty folder.",
-                        "Installation unvollstaendig. Ordner loeschen und GameHelperDownloader erneut in einen LEEREN Ordner ausfuehren.")
+                        "Installation unvollstaendig. Ordner loeschen und GameHelperDownloader erneut in einen LEEREN Ordner ausfuehren.",
+                        "安装不完整。请在空目录中重新安装，并备份原有配置。")
                     : string.Empty;
                 LauncherDialogs.ShowError(
                     LauncherLocalization.L(
                         $"Start failed:{Environment.NewLine}{ex.Message}{incompleteHint}",
-                        $"Start fehlgeschlagen:{Environment.NewLine}{ex.Message}{incompleteHint}"));
+                        $"Start fehlgeschlagen:{Environment.NewLine}{ex.Message}{incompleteHint}",
+                        $"启动失败：{Environment.NewLine}{ex.Message}{incompleteHint}"));
                 return false;
             }
         }
