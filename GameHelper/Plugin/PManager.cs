@@ -240,11 +240,30 @@ namespace GameHelper.Plugin
                     PluginMetadataByName.TryAdd(name, metadata);
                 }
 
+                // New Plus users inherit the old overlay's enabled state. Do not turn on
+                // a previously disabled overlay or run both price renderers at once.
+                if (plugins.Any(x => x.Name == "LootValuePlus" && x.Manifest?.Repository == "https://github.com/Glouthe/LootValuePlus")
+                    && !PluginMetadataByName.ContainsKey("LootValuePlus"))
+                {
+                    bool usePlus = !PluginMetadataByName.TryGetValue("LootValue", out var old) || old.Enable;
+                    PluginMetadataByName["LootValuePlus"] = new PluginMetadata { Enable = usePlus };
+                    PluginMetadataByName["LootValue"] = new PluginMetadata { Enable = false };
+                }
+
                 var newContainers = plugins.Select(x =>
                 {
                     if (!PluginMetadataByName.TryGetValue(x.Name, out var metadata))
                     {
-                        metadata = new PluginMetadata { Enable = x.Manifest == null };
+                        metadata = new PluginMetadata
+                        {
+                            Enable = x.Manifest == null || (x.Name, x.Manifest.Repository) switch
+                            {
+                                ("RunecraftHelper", "https://github.com/CindySugar/RunecraftHelper-Release") => true,
+                                ("StashUtility", "https://github.com/AlexanderHel/StashUtility") => true,
+                                ("SekhemaHelper", "https://github.com/yokkenUA/SekhemaHelper") => true,
+                                _ => false,
+                            },
+                        };
                         PluginMetadataByName[x.Name] = metadata;
                     }
 

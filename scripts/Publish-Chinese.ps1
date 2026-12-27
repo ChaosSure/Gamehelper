@@ -38,6 +38,7 @@ try {
         $target = Join-Path $build ($file -replace '^GameHelper/', '')
         if ((Get-FileHash $target).Hash -ne (Get-FileHash "$src/$file").Hash) { throw "翻译资源不一致 $file" }
     }
+    & "$src/scripts/ChinesePanels/Bundle.ps1" -Build $build -Cache "$root/bin/zh/packages"
     $state = @{lastPublished=$published;lastVersion=$version;source='zh-CN'}
     $state | ConvertTo-Json | Set-Content "$build/update.state.json" -Encoding utf8NoBOM
     $files = @()

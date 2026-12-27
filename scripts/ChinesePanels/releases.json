@@ -1,0 +1,22 @@
+{
+  "RunecraftHelper": {
+    "url": "https://github.com/CindySugar/RunecraftHelper-Release/releases/download/1.0.8/RunecraftHelper.zip",
+    "sha256": "420c56a105ed70b48079622b4d3cf1300b185a273a676b4ce7c269852c532add"
+  },
+  "LootValuePlus": {
+    "url": "https://github.com/Glouthe/LootValuePlus/releases/download/v1.0.7/LootValuePlus-v1.0.7.zip",
+    "sha256": "cf56d3c73e8eb9a07a34c5c6aa8a95e9b710c1d29f6e3c4dde2e66d446796a62"
+  },
+  "AffinityFlow": {
+    "url": "https://github.com/Glouthe/AffinityFlow/releases/download/v1.1.8/AffinityFlow-v1.1.8.zip",
+    "sha256": "6bed6db80761fc82fdbbfbfc958fbe7bc088d6c27b1d78cebd5ec4544b7d4b0e"
+  },
+  "StashUtility": {
+    "url": "https://github.com/AlexanderHel/StashUtility/releases/download/v1.8.2/StashUtility.zip",
+    "sha256": "956ba161fdbfc66108505a784a3e1a4283baf7e27a90517911db6e48d35fe208"
+  },
+  "SekhemaHelper": {
+    "url": "https://github.com/yokkenUA/SekhemaHelper/releases/download/1.0.1/SekhemaHelper.zip",
+    "sha256": "17b4c470e834045dc9ffd7bdb194d7f31c4ec28f4fe868ebbe2d093ddae26941"
+  }
+}
