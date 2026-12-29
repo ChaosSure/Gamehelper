@@ -60,7 +60,16 @@ try {
         }
     }
     $code = Get-Content Plugins/Atlas2/Atlas2.cs -Raw -Encoding UTF8
-    foreach ($binding in 'MapLabel(mapName)', 'MapLabel(nd.MapName)', 'MapLabel(Zh(target))', 'Zh("Search Maps")') {
+    foreach ($key in $atlas.Keys | Where-Object { $_ -like 'mapId.*' }) {
+        $id = $key.Substring(6)
+        $group = $atlas["mapGroup.$($areas[$id])"]
+        if (!$areas.ContainsKey($id) -or !$group -or $atlas[$key] -notin ($group -split ' / ')) {
+            $errorsFound.Add("Invalid Atlas ID translation: $key")
+        }
+    }
+    foreach ($binding in 'DisplayLabel = NodeLabel(map.MapId, mapName)', 'PluginText.T("mapId." + id, MapLabel(name))',
+        '{nd.DisplayLabel} ({hops})', 'var displayName = nd.DisplayLabel', 'ritualGridNames[nd.GridPosition] = nd.DisplayLabel',
+        'MapGroupLabel(target)', 'MapAlias(name).Contains(filter', 'Zh("Search Maps")') {
         if (!$code.Contains($binding)) { $errorsFound.Add("Review Atlas2 binding: $binding") }
     }
     if ($errorsFound.Count) { throw ($errorsFound -join [Environment]::NewLine) }
