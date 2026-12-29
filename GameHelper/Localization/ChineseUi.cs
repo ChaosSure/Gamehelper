@@ -22,6 +22,8 @@ namespace GameHelper.Localization
                 "HealthBars" => "血条",
                 "Hiveblood" => "巢血追踪",
                 "LootValue" => "掉落估价",
+                "LootValuePlus" => "掉落与仓库估价 Plus",
+                "AffinityFlow" => "仓库分类转存",
                 "PickupHelper" => "拾取助手",
                 "PlayerBuffBar" => "玩家增益栏",
                 "PoBCompare" => "PoB 装备对比",

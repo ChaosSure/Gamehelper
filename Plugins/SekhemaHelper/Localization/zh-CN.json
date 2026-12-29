@@ -1,4 +1,5 @@
 {
+  "plugin.description": "为丝克玛试炼的房间评分，并在楼层地图上标出推荐路线。",
   "sk.profile": "配置",
   "sk.active_profile": "当前配置",
   "sk.debug": "调试（显示权重）",

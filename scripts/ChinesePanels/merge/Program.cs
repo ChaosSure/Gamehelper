@@ -46,7 +46,7 @@ var cand=core.NestedTypes.Single(t=>t.Name=="MonoCand");
 var item=new VariableDefinition(mod.TypeSystem.String);var qty=new VariableDefinition(mod.TypeSystem.Int32);
 v.Add(item);v.Add(qty);
 var map=new Dictionary<string,string>{
- ["Monolith Rewards"]="巨碑奖励###Monolith Rewards",["  anchor not resolved (station unavailable)"]="  未读到巨碑的基准符文，暂时无法推算奖励。",["Copy for bug report"]="复制诊断报告",["Reward"]="候选奖励",["Unit, "]="单价，",["Total, "]="合计，",["(nothing above threshold)"]="没有达到价格门槛的候选",["x"]="数量"};
+ ["Monolith Rewards"]="巨碑奖励###Monolith Rewards",["  anchor not resolved (station unavailable)"]="  未读到巨碑的基准符文，暂时无法推算奖励。",["Copy for bug report"]="复制诊断报告",["Reward"]="奖励",["Unit, "]="单价 / ",["Total, "]="合计 / ",["(nothing above threshold)"]="未达到价格门槛",["x"]="数量"};
 foreach(var i in body.Instructions)
  if(i.Operand is string s && map.TryGetValue(s,out var rep))i.Operand=rep;
 var vec=(MethodReference)At(0x18).Operand;
@@ -57,8 +57,36 @@ Instruction Field(TypeDefinition type,string name)=>Instruction.Create(OpCodes.L
 Instruction[] Capture()=>[L(v[15]),Field(cand,"Reward"),Instruction.Create(OpCodes.Stloc,item),L(v[15]),Field(cand,"Count"),Instruction.Create(OpCodes.Stloc,qty)];
 Before(reward,At(0x1b6),[L(item),Instruction.Create(OpCodes.Brtrue,At(0x1b6)),..Capture()]);
 Before(reward,At(0x1d1),[Instruction.Create(OpCodes.Dup),L(v[10]),Instruction.Create(OpCodes.Ble_Un,At(0x1d1)),..Capture()]);
-Before(reward,At(0x4a8),L(item),L(qty),L(v[10]),L(v[9]),Field(view,"Distance"),L(v[9]),Field(view,"AnchorIdx"),L(v[9]),Field(view,"IsUnique"),L(v[9]),Field(view,"IsRerolled"),Instruction.Create(OpCodes.Ldarg_0),L(v[10]),Instruction.Create(OpCodes.Call,core.Methods.Single(m=>m.Name=="FormatPriceShort")),Instruction.Create(OpCodes.Call,dest.Methods.Single(m=>m.Name=="Header")));
-Before(reward,At(0x602),Instruction.Create(OpCodes.Call,dest.Methods.Single(m=>m.Name=="Label")));
+Before(reward,At(0x4a8),L(item),L(qty),L(v[10]),L(v[9]),Field(view,"Distance"),L(v[9]),Field(view,"AnchorIdx"),L(v[9]),Field(view,"IsUnique"),L(v[9]),Field(view,"IsRerolled"),Instruction.Create(OpCodes.Ldarg_0),L(v[10]),Instruction.Create(OpCodes.Call,core.Methods.Single(m=>m.Name=="FormatPriceShort")),L(v[9]),Field(view,"HoleCount"));
+MethodDefinition Helper(string name)=>dest.Methods.Single(m=>m.Name==name);
+At(0x4a8).OpCode=OpCodes.Nop;
+At(0x4a9).Operand=Helper("Header");
+At(0x64).Operand="附近有 8 孔以上的巨碑。打开符形组合后可复制诊断报告。";
+// Carry the host's existing recipe visibility flag into the panel.
+var caller=core.Methods.Single(m=>m.Name=="DrawMonolithRewards");
+reward.Parameters.Add(new ParameterDefinition(mod.TypeSystem.Boolean));
+Before(caller,caller.Body.Instructions.Single(i=>i.Operand==reward),Instruction.Create(OpCodes.Ldarg_1));
+Before(reward,At(0x38),Instruction.Create(OpCodes.Ldarg_1));
+At(0x38).Operand=Helper("BeginPanel");
+At(0x526).Operand=0f;
+foreach(var (offset,units) in new[]{(0x551,2.6f),(0x56d,4.8f),(0x589,4.8f)}){
+ At(offset).Operand=units;
+ Before(reward,At(offset+5),Instruction.Create(OpCodes.Call,Helper("Col")));
+}
+foreach(int offset in new[]{0x66a,0x693,0x6c1,0x6e5})At(offset).Operand=Helper("Right");
+// Preserve fractional ex values in the compact formatter.
+var fmt=core.Methods.Single(m=>m.Name=="FormatAmountShort");
+var fmtBranch=fmt.Body.Instructions.Single(i=>i.Offset==0x2b);
+var whole=(Instruction)fmtBranch.Operand;
+var decimalPath=fmtBranch.Next;
+fmtBranch.OpCode=OpCodes.Brfalse_S;
+fmtBranch.Operand=decimalPath;
+Before(fmt,decimalPath,Instruction.Create(OpCodes.Ldloc_0),Instruction.Create(OpCodes.Ldc_R8,1d),Instruction.Create(OpCodes.Bge_S,whole));
+// Reserve a right-aligned price column outside the in-game reward text.
+var overlay=core.Methods.Single(m=>m.Name=="DrawOverlay");
+Before(overlay,overlay.Body.Instructions.Single(i=>i.Offset==0x505),
+ L(overlay.Body.Variables[43]),L(overlay.Body.Variables[41]),Instruction.Create(OpCodes.Call,Helper("PriceInset")),Instruction.Create(OpCodes.Add));
+At(0x602).Operand=Helper("DetailName");
 foreach(var i in body.Instructions){
  if(i.OpCode.OperandType!=OperandType.ShortInlineBrTarget)continue;
  i.OpCode=(OpCode)typeof(OpCodes).GetField(i.OpCode.Code.ToString()[..^2]).GetValue(null);

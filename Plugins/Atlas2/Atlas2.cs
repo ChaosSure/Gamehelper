@@ -80,7 +80,9 @@ namespace Atlas2
             public StdTuple2D<int> GridPosition => Source.GridPosition;
             public List<StdTuple2D<int>> ConnectedGridPositions;
             public string InternalId => Source.MapId;       // internal map id (e.g. "MapUniqueReactor_04"), locale-independent
-            public string MapName;          // normalized display name
+            public string MapName;          // Stable English key for routing and saved settings.
+            public string DisplayLabel;
+            public string SearchAlias;
             public byte BiomeId => Source.BiomeId;
             public AtlasNodeState State;
             public int BadgeCount => Source.BadgeCount;
@@ -621,7 +623,7 @@ namespace Atlas2
                             if (Settings.RoutesOnly && Settings.ShowRouteLabelsInRoutesOnly &&
                                 shiftedCenters.TryGetValue(path[^1], out var endpoint))
                             {
-                                var text = $"{MapLabel(mapName)} ({hops})";
+                                var text = $"{nd.DisplayLabel} ({hops})";
                                 var size = ImGui.CalcTextSize(text);
                                 var pad = new Vector2(4f, 2f) * uiScale;
                                 if (TryPlaceRouteLabel(endpoint, size, pad, ImGui.GetIO().DisplaySize, thickness, out var pos))
@@ -644,7 +646,7 @@ namespace Atlas2
                         continue;
 
                     // In full-map mode, reuse the destination's own label instead of drawing it twice.
-                    var displayName = MapLabel(mapName);
+                    var displayName = nd.DisplayLabel;
                     if (routeHops.HasValue)
                         displayName += $" ({routeHops.Value})";
                     var textSize = ImGui.CalcTextSize(displayName);
@@ -840,6 +842,8 @@ namespace Atlas2
                     Contents = contents,
                     ConnectedGridPositions = map.ConnectedGridPositions.ToList(),
                     MapName = mapName,
+                    DisplayLabel = NodeLabel(map.MapId, mapName),
+                    SearchAlias = MapAlias(mapName),
                     State = ToAtlasNodeState(map.State),
                     ContentDisplay = display,
                     ContentDisplayAll = map.GetContentDisplayNames(includeUnmapped: true),
@@ -883,7 +887,7 @@ namespace Atlas2
                 if (BlocksRitual(nd))
                     ritualBlocked.Add(nd.GridPosition);
                 if (nd.Drawable)
-                    ritualGridNames[nd.GridPosition] = MapLabel(nd.MapName);
+                    ritualGridNames[nd.GridPosition] = nd.DisplayLabel;
                 if (nd.Source.PlayerHideout is { } hideout)
                     hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
@@ -1393,6 +1397,18 @@ namespace Atlas2
             return label;
         }
 
+        // Several different area IDs share an English name but have distinct client labels.
+        private string NodeLabel(string id, string name) =>
+            string.IsNullOrEmpty(name) ? name : PluginText.T("mapId." + id, MapLabel(name));
+
+        private string MapAlias(string name) => PluginText.T("alias." + name, string.Empty);
+
+        private string MapGroupLabel(string name)
+        {
+            var label = MapLabel(name);
+            return PluginText.T("mapGroup." + name, label == name ? Zh(name) : label);
+        }
+
         // Token effects arrive with the magnitude already substituted. Keep raw
         // content untouched for route detection and translate only the UI copy.
         private static string ContentLabel(string text)
@@ -1520,7 +1536,8 @@ namespace Atlas2
         {
             if (category.Maps.Any(map =>
                 string.Equals(NormalizeName(map), mapName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(NormalizeName(map), MapLabel(mapName), StringComparison.OrdinalIgnoreCase)))
+                string.Equals(NormalizeName(map), node.DisplayLabel, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(node.SearchAlias) && string.Equals(NormalizeName(map), node.SearchAlias, StringComparison.OrdinalIgnoreCase))))
                 return true;
 
             bool Enabled(string label) => category.BuiltInTargets.TryGetValue(label, out var enabled) && enabled;
@@ -1561,7 +1578,8 @@ namespace Atlas2
         private bool MatchesSearch(NodeData node, string mapName, string searchTerm)
         {
             return mapName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-                   MapLabel(mapName).Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   node.DisplayLabel.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   node.SearchAlias.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
                    node.ContentDisplay.Any(content => ContentLabel(content).Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
                    HasAtlasContent(node, searchTerm);
         }
@@ -1698,9 +1716,10 @@ namespace Atlas2
                 var filter = avoidFilter.Trim();
                 foreach (var name in knownMapNames.Union(Settings.AvoidedMaps).ToArray())
                 {
-                    var label = MapLabel(name);
+                    var label = MapGroupLabel(name);
                     if (!name.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
-                        !label.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                        !label.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                        !MapAlias(name).Contains(filter, StringComparison.OrdinalIgnoreCase))
                         continue;
                     var selected = Settings.AvoidedMaps.Contains(name);
                     if (ImGui.Checkbox($"{label}##avoid_{name}", ref selected))
@@ -1757,7 +1776,7 @@ namespace Atlas2
                     foreach (var target in targetNames)
                     {
                         bool enabled = category.BuiltInTargets[target];
-                        if (ImGui.Checkbox($"{MapLabel(Zh(target))}###fixed{target}", ref enabled)) category.BuiltInTargets[target] = enabled;
+                        if (ImGui.Checkbox($"{MapGroupLabel(target)}###fixed{target}", ref enabled)) category.BuiltInTargets[target] = enabled;
                     }
 
                     for (int j = 0; j < category.Maps.Count; j++)

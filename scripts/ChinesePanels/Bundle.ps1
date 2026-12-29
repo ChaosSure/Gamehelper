@@ -26,6 +26,28 @@ foreach ($name in $packages.Keys) {
         Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
     }
 }
+# Apply display-only overrides to the pinned plugins after extracting their language packs.
+$runePath = Join-Path $Build 'Plugins/RunecraftHelper/Localization/zh-CN.json'
+$rune = Get-Content $runePath -Raw | ConvertFrom-Json -AsHashtable
+foreach ($key in @($rune.Keys)) {
+    if ($key -match '^(tab|mono|exp|runechain|prof)\.') {
+        $rune[$key] = $rune[$key] -replace '巨石|石碑', '巨碑'
+    }
+}
+$rune['settings.intro'] = '打开符形组合后，每行奖励的右侧会显示估价。物品名称沿用游戏客户端语言。'
+$rune['mono.price_absolute'] = '固定阈值（崇高石）'
+$rune['mono.price_relative'] = '相对价格（按中位数比较）'
+$rune['mono.price_x'] = '价格水平偏移'
+$rune['mono.price_currency'] = '计价货币'
+$rune | ConvertTo-Json -Depth 10 | Set-Content $runePath -Encoding utf8NoBOM
+
+$plusPath = Join-Path $Build 'Plugins/LootValuePlus/Localization/zh-CN.json'
+$plus = Get-Content $plusPath -Raw | ConvertFrom-Json -AsHashtable
+$plus['plugin.description'] = '显示掉落、仓库、背包、祭祀奖励、探险符形和通货交易所的市场估价。'
+$plus['settings.show_runeshape_overlay'] = '显示符形组合和符形之书估价'
+$plus['status.prices_unavailable'] = '当前赛季暂无市场报价。'
+$plus | ConvertTo-Json -Depth 10 | Set-Content $plusPath -Encoding utf8NoBOM
+
 & dotnet run --project "$PSScriptRoot/merge" -c Release -- $work "$Build/Plugins/RunecraftHelper/RunecraftHelper.dll"
 if ($LASTEXITCODE) { throw '巨碑奖励面板构建失败' }
 & dotnet run --project "$PSScriptRoot/summary" -c Release -- "$work/Plugins/LootValuePlus/LootValuePlus.dll" "$Build/Plugins/LootValuePlus/LootValuePlus.dll"
