@@ -415,13 +415,10 @@ namespace Atlas2
         public override void DrawUI()
         {
             var inventoryPanel = InventoryPanel();
-            if (panGrid.HasValue && (!Core.Process.Foreground || inventoryPanel || ImGui.IsKeyPressed(ImGuiKey.Escape)))
-                CancelPan();
-
-            var isGameHelperForeground = !Core.Process.Foreground && Environment.ProcessId == ForegroundPid();
-            if (!Core.Process.Foreground && !isGameHelperForeground)
+            // A click on the rewards window can activate the overlay instead of the game.
+            if (!AllowAtlasFocus(ForegroundPid(), Core.Process.Pid, (uint)Environment.ProcessId))
             {
-                CancelPan();
+                if (panGrid.HasValue) CancelPan("已切换窗口，定位停止");
                 return;
             }
 
@@ -475,20 +472,27 @@ namespace Atlas2
             StdTuple2D<int>? hover = null;
             var mouse = ImGui.GetMousePos();
             var allCenters = new Dictionary<StdTuple2D<int>, Vector2>(nodeCache.Count);
+            var sampleTime = Environment.TickCount64;
+            var sampling = panGrid.HasValue && dragging == 0 && sampleTime >= nextPan;
+            var viewport = ImGui.GetIO().DisplaySize;
+            if (sampling) visiblePanNodes.Clear();
             foreach (var nd in nodeCache)
             {
                 var nu = atlasUi[nd.Index];
                 if (nu == null) continue;
                 var position = nu.Position;
                 var size = nu.Size;
-                allCenters[nd.GridPosition] = position + size * 0.5f;
+                var center = position + size * 0.5f;
+                allCenters[nd.GridPosition] = center;
+                if (sampling && InView(center, viewport) && nu.IsVisible)
+                    visiblePanNodes.Add(nd.GridPosition);
                 if (preview && hover == null && nd.State == AtlasNodeState.AccessibleNow &&
                     mouse.X >= position.X && mouse.X <= position.X + size.X &&
                     mouse.Y >= position.Y && mouse.Y <= position.Y + size.Y && !ritualBlocked.Contains(nd.GridPosition))
                     hover = nd.GridPosition;
             }
 
-            AdvancePan(allCenters, inventoryPanel || ritualLineMode);
+            AdvancePan(allCenters, inventoryPanel, ritualLineMode, sampleTime);
             UpdateRitualLines(ritualLineMode ? atlasUi.Address : IntPtr.Zero, hover);
 
             var towers = new HashSet<string>(

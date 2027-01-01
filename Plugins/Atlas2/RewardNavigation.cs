@@ -17,7 +17,8 @@ namespace Atlas2
         private Vector2 panMouse, dragStart, dragEnd, lastSent, previousTarget;
         private long nextPan, dragTime, panDeadline, messageUntil, flashUntil;
         private int stalled;
-        private nint dragging;
+        private nint dragging, panWindow;
+        private uint panPid;
         private string panMessage;
 
         [DllImport("user32.dll", EntryPoint="PostMessageW")]
@@ -31,17 +32,52 @@ namespace Atlas2
             return pid;
         }
 
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(nint window);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out System.Drawing.Point point);
+
+        private static bool AllowAtlasFocus(uint foreground, uint game, uint overlay) =>
+            game != 0 && foreground != 0 && (foreground == game || foreground == overlay);
+
+        private static bool IsGameWindow(nint window, uint pid) =>
+            window != 0 && pid != 0 && GetWindowThreadProcessId(window, out var owner) != 0 && owner == pid;
+
+        private static nint ResolveGameWindow(uint pid)
+        {
+            if (pid == 0) return 0;
+            try
+            {
+                using var game = System.Diagnostics.Process.GetProcessById((int)pid);
+                var window = game.MainWindowHandle;
+                return IsGameWindow(window, pid) ? window : 0;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                return 0;
+            }
+        }
+
         private static nint Pack(Vector2 p) => (nint)(((int)p.Y<<16) | ((int)p.X & 65535));
 
         private void StartPan(Grid target)
         {
             CancelPan();
+            panPid = Core.Process.Pid;
+            panWindow = ResolveGameWindow(panPid);
+            if (panWindow == 0 || !GetCursorPos(out var cursor))
+            {
+                CancelPan("无法获取游戏窗口或鼠标位置，请切回游戏重试");
+                return;
+            }
             panGrid=target;
-            panMouse=ImGui.GetMousePos();
+            panMouse=new Vector2(cursor.X, cursor.Y);
             nextPan=Environment.TickCount64+180;
             panDeadline=nextPan+16000;
             previousTarget=new(float.NaN);
             stalled=0;
+            fitRetries=0;
             flashGrid=null;
             messageUntil=0;
         }
@@ -49,7 +85,7 @@ namespace Atlas2
         private void ReleaseDrag()
         {
             if (dragging==0) return;
-            SendAtlasMessage(dragging,0x202,0,Pack(lastSent));
+            if (IsGameWindow(dragging, panPid)) SendAtlasMessage(dragging,0x202,0,Pack(lastSent));
             dragging=0;
         }
 
@@ -57,6 +93,8 @@ namespace Atlas2
         {
             ReleaseDrag();
             panGrid=null;
+            panWindow=0;
+            panPid=0;
             if (message!=null)
             {
                 panMessage=message;
@@ -64,42 +102,103 @@ namespace Atlas2
             }
         }
 
-        // Use a consensus of non-collinear triples. Unloaded map chunks often stack stale
-        // coordinates in the corner; a single off-screen position cannot be trusted.
-        private static Vector2? Locate(Grid target,Dictionary<Grid,Vector2> centers,Vector2 size)
+        private readonly HashSet<Grid> visiblePanNodes = new();
+        private int fitRetries;
+        private static bool InView(Vector2 c, Vector2 size) =>
+            c.X >= 0 && c.Y >= 0 && c.X < size.X && c.Y < size.Y;
+
+        // Adapted from yokkenUA/Atlas AtlasGridFit and SolveAffine (FCL 1.0).
+        private static Vector2? Locate(Grid target, Dictionary<Grid, Vector2> centers, Vector2 size,
+            HashSet<Grid> visible, out int anchors, out int matches)
         {
-            bool Visible(Vector2 p)=>p.X>0 && p.X<size.X && p.Y>0 && p.Y<size.Y;
-            if (centers.TryGetValue(target,out var direct) && Visible(direct) &&
-                centers.Count(p=>Vector2.DistanceSquared(p.Value,direct)<16)==1) return direct;
-            var points=centers.Where(p=>Visible(p.Value)).GroupBy(p=>((int)p.Value.X/6,(int)p.Value.Y/6))
-                .Where(g=>g.Count()==1).Select(g=>g.First()).ToArray();
-            if (points.Length<8) return null;
-            var rng=new Random(42);
-            int best=0;
-            Vector2? prediction=null;
-            for(int i=0;i<64;i++)
+            anchors = matches = 0;
+            if (centers.TryGetValue(target, out var direct) && InView(direct, size) &&
+                centers.Count(p => Vector2.DistanceSquared(p.Value, direct) < 16) == 1)
+                return direct;
+
+            var screen = centers.Where(p => InView(p.Value, size)).ToArray();
+            List<(double Gx, double Gy, double Sx, double Sy)> Samples(bool onlyVisible) =>
+                screen.Where(p => !onlyVisible || visible.Contains(p.Key))
+                    .GroupBy(p => (Math.Round(p.Value.X / 4d), Math.Round(p.Value.Y / 4d)))
+                    .Where(g => g.Count() == 1).Select(g => g.First())
+                    .Select(p => ((double)p.Key.X, (double)p.Key.Y, (double)p.Value.X, (double)p.Value.Y))
+                    .ToList();
+            var points = Samples(true);
+            if (points.Count < 12) points = Samples(false);
+            anchors = points.Count;
+            if (anchors < 12) return null;
+
+            var tri = new List<(double Gx, double Gy, double Sx, double Sy)>(3);
+            var best = new List<(double Gx, double Gy, double Sx, double Sy)>();
+            var current = new List<(double Gx, double Gy, double Sx, double Sy)>();
+            for (int i = 0; i < 150; i++)
             {
-                var a=points[rng.Next(points.Length)];
-                var b=points[rng.Next(points.Length)];
-                var c=points[rng.Next(points.Length)];
-                float x1=b.Key.X-a.Key.X,y1=b.Key.Y-a.Key.Y,x2=c.Key.X-a.Key.X,y2=c.Key.Y-a.Key.Y;
-                float det=x1*y2-y1*x2;
-                if(MathF.Abs(det)<1) continue;
-                var dx=((b.Value-a.Value)*y2-(c.Value-a.Value)*y1)/det;
-                var dy=((c.Value-a.Value)*x1-(b.Value-a.Value)*x2)/det;
-                if(dx.Length()<10 || dy.Length()<10 || MathF.Abs(dx.X*dy.Y-dx.Y*dy.X)<.2f*dx.Length()*dy.Length()) continue;
-                Vector2 At(Grid g)=>a.Value+dx*(g.X-a.Key.X)+dy*(g.Y-a.Key.Y);
-                int ok=0;
-                foreach(var p in points) if(Vector2.DistanceSquared(At(p.Key),p.Value)<400) ok++;
-                if(ok>best){best=ok;prediction=At(target);}
-                if(best>.9f*points.Length)break;
+                tri.Clear();
+                for (int k = 0; k < 3; k++) tri.Add(points[Random.Shared.Next(points.Count)]);
+                if (!SolveAffine(tri, out var a, out var b, out var origin, 3)) continue;
+                current.Clear();
+                foreach (var q in points)
+                {
+                    var estimate = origin + a * (float)q.Gx + b * (float)q.Gy;
+                    if (Vector2.DistanceSquared(estimate, new Vector2((float)q.Sx, (float)q.Sy)) <= 400)
+                        current.Add(q);
+                }
+                if (current.Count > best.Count) (best, current) = (current, best);
+                if (best.Count == points.Count) break;
             }
-            return best>=Math.Max(7,points.Length/2)?prediction:null;
+
+            matches = best.Count;
+            if (!SolveAffine(best, out var dx, out var dy, out var offset, 8)) return null;
+            if (dx.Length() < 10 || dy.Length() < 10 ||
+                MathF.Abs(dx.X * dy.Y - dx.Y * dy.X) < .2f * dx.Length() * dy.Length()) return null;
+            return offset + dx * target.X + dy * target.Y;
         }
 
-        private void AdvancePan(Dictionary<Grid,Vector2> centers,bool obstructed)
+        private static bool SolveAffine(List<(double Gx, double Gy, double Sx, double Sy)> pts, out Vector2 ax, out Vector2 ay, out Vector2 t, int minPts = 12)
         {
-            long now=Environment.TickCount64;
+            ax = ay = t = default;
+            int n = pts.Count;
+            if (n < minPts)
+                return false;
+            double mgx = 0, mgy = 0, msx = 0, msy = 0;
+            foreach (var p in pts)
+            {
+                mgx += p.Gx;
+                mgy += p.Gy;
+                msx += p.Sx;
+                msy += p.Sy;
+            }
+
+            mgx /= n;
+            mgy /= n;
+            msx /= n;
+            msy /= n;
+            double gxx = 0, gxy = 0, gyy = 0, xgx = 0, xgy = 0, ygx = 0, ygy = 0;
+            foreach (var p in pts)
+            {
+                double gx = p.Gx - mgx, gy = p.Gy - mgy, sx = p.Sx - msx, sy = p.Sy - msy;
+                gxx += gx * gx;
+                gxy += gx * gy;
+                gyy += gy * gy;
+                xgx += sx * gx;
+                xgy += sx * gy;
+                ygx += sy * gx;
+                ygy += sy * gy;
+            }
+
+            double det = (gxx * gyy) - (gxy * gxy);
+            if (det <= 1e-9 * gxx * gyy)
+                return false;
+            double a = ((xgx * gyy) - (xgy * gxy)) / det, b = ((xgy * gxx) - (xgx * gxy)) / det;
+            double c2 = ((ygx * gyy) - (ygy * gxy)) / det, d = ((ygy * gxx) - (ygx * gxy)) / det;
+            ax = new Vector2((float)a, (float)c2);   // screen delta per +1 grid X
+            ay = new Vector2((float)b, (float)d);    // screen delta per +1 grid Y
+            t = new Vector2((float)(msx - (a * mgx) - (b * mgy)), (float)(msy - (c2 * mgx) - (d * mgy)));
+            return true;
+        }
+
+        private void AdvancePan(Dictionary<Grid,Vector2> centers,bool inventoryPanel,bool ritualLineMode,long now)
+        {
             if(flashGrid is Grid done && now<flashUntil && centers.TryGetValue(done,out var hit))
             {
                 var dl=ImGui.GetForegroundDrawList();
@@ -107,12 +206,16 @@ namespace Atlas2
                 dl.AddText(hit+new Vector2(28,-32),0xff32dcff,"目标");
             }
             if(panGrid is not Grid target)return;
-            var hwnd=GetForegroundWindow();
-            GetWindowThreadProcessId(hwnd,out var pid);
-            if(obstructed || pid==0 || pid!=Core.Process.Pid || !Core.Process.Foreground ||
-                Vector2.DistanceSquared(ImGui.GetMousePos(),panMouse)>64 || ImGui.IsKeyDown(ImGuiKey.Escape) ||
-                (dragging!=0 && hwnd!=dragging))
-            {CancelPan("定位已停止");return;}
+            // Always address the original game window, never the active overlay.
+            var hwnd = panWindow;
+            if (Core.Process.Pid != panPid || !IsGameWindow(hwnd, panPid) || IsIconic(hwnd) ||
+                !AllowAtlasFocus(ForegroundPid(), panPid, (uint)Environment.ProcessId))
+            { CancelPan("游戏窗口已切换，定位停止"); return; }
+            if (inventoryPanel) { CancelPan("请先关闭右侧面板再定位"); return; }
+            if (ritualLineMode) { CancelPan("请先退出祭祀连线模式再定位"); return; }
+            if (ImGui.IsKeyDown(ImGuiKey.Escape)) { CancelPan("已按 Esc 停止定位"); return; }
+            if (!GetCursorPos(out var cursor) || Vector2.DistanceSquared(new Vector2(cursor.X, cursor.Y), panMouse) > 225)
+            { CancelPan("鼠标已移动，定位停止"); return; }
             if(now>panDeadline){CancelPan("定位超时，请缩小地图后重试");return;}
             if(dragging!=0)
             {
@@ -124,8 +227,19 @@ namespace Atlas2
             }
             if(now<nextPan || ImGui.IsMouseDown(ImGuiMouseButton.Left))return;
             var size=ImGui.GetIO().DisplaySize;
-            if(Locate(target,centers,size) is not Vector2 at || !float.IsFinite(at.X+at.Y))
-            {CancelPan("无法确定地图位置，请缩小异界地图后重试");return;}
+            if (Locate(target, centers, size, visiblePanNodes, out int anchors, out int matches)
+                is not Vector2 at || !float.IsFinite(at.X + at.Y))
+            {
+                if (++fitRetries < 6)
+                {
+                    nextPan = now + 200;
+                    return;
+                }
+                CancelPan(anchors < 12 ? $"屏内有效节点 {anchors}/12，请缩小地图后重试"
+                    : $"坐标拟合失败，匹配 {matches}/{anchors}，请移动地图后重试");
+                return;
+            }
+            fitRetries = 0;
             var delta=size*.5f-at;
             if(delta.Length()<42)
             {
