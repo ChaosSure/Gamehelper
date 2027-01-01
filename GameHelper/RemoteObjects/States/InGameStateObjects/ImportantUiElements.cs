@@ -84,6 +84,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
         private readonly UiElementParents rootCache;
         private readonly UiElementParents passiveSkillTreeCache;
         private bool? lastControllerMode;
+        private readonly MapUiResolver.ControllerFallback controllerMaps = new();
         private readonly List<AtlasMapNode> atlasMaps = new();
         private readonly List<AtlasRegionButton> atlasOceanButtons = new();
         private readonly List<PlayerMarker> atlasMarkers = new();
@@ -526,9 +527,14 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
             {
                 // The controller HUD can be recreated without changing the area.
                 // A failed lookup returns two zero addresses, clearing stale viewports.
-                MapUiResolver.TryResolveFromGameUi(this.Address, true,
+                if (!MapUiResolver.TryResolveFromGameUi(this.Address, true,
                     reader.TryReadMemory, reader.TryReadMemory, reader.TryReadMemory,
-                    out var largeMap, out var miniMap);
+                    out var largeMap, out var miniMap))
+                {
+                    this.controllerMaps.TryResolveNamedOverlay(this.Address, Environment.TickCount64,
+                        reader.TryReadMemory, reader.TryReadMemory, reader.TryReadMemory, reader.ReadStdWString,
+                        out largeMap, out miniMap);
+                }
                 this.LargeMap.Address = largeMap;
                 this.MiniMap.Address = miniMap;
                 this.UpdateWorldMapPanelAddresses(ResolveChildAddress(this.Address, [23]), ResolveChildAddress(this.Address, [26]));
@@ -585,6 +591,8 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
             this.TempleConsole.Address = ResolveChildAddress(this.Address, TempleConsoleChildPath);
         }
 
+        private int contentPass;
+
         private void UpdateAtlasMapData()
         {
             if (this.Atlas.Address == IntPtr.Zero || !this.Atlas.IsVisible)
@@ -617,6 +625,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
 
             var reader = Core.Process.Handle;
             var connections = ReadAtlasConnections(this.Atlas.Address);
+            this.contentPass = (this.contentPass + 1) % 3;
             var maps = new List<AtlasMapNode>(atlasCount);
             var oceanButtons = new List<AtlasRegionButton>();
             var markers = new List<PlayerMarker>(2);
@@ -659,7 +668,11 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
                     continue;
                 }
 
-                var map = ReadAtlasMapNode(i, nodeUi, connections);
+                // Reuse an immutable snapshot only for the same child, grid, area, status and links.
+                // Hideouts always refresh. Stagger the remaining expensive badge scans over three passes.
+                var previous = maps.Count < this.atlasMaps.Count && (i % 3) != this.contentPass
+                    ? this.atlasMaps[maps.Count] : null;
+                var map = ReadAtlasMapNode(i, nodeUi, connections, previous);
                 if (map != null)
                 {
                     maps.Add(map);
@@ -711,7 +724,8 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
         private static AtlasMapNode? ReadAtlasMapNode(
             int index,
             UiElementBase nodeUi,
-            Dictionary<StdTuple2D<int>, List<StdTuple2D<int>>> connections)
+            Dictionary<StdTuple2D<int>, List<StdTuple2D<int>>> connections,
+            AtlasMapNode? previous)
         {
             var nodeAddr = nodeUi.Address;
             if (nodeAddr == IntPtr.Zero)
@@ -744,6 +758,16 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
                 {
                     mapId = reader.ReadUnicodeString(stringBuffer);
                 }
+            }
+
+            if (previous != null && previous.Index == index && previous.Address == nodeAddr &&
+                previous.RawStatus == status && previous.GridPosition.Equals(gridPosition) &&
+                previous.BiomeId == node.Data.BiomeId && previous.MapId == mapId &&
+                !string.IsNullOrEmpty(mapId) && mapId != "PlayerAtlasHideout" &&
+                (connections.TryGetValue(gridPosition, out var links)
+                    ? previous.ConnectedGridPositions.SequenceEqual(links) : previous.ConnectedGridPositions.Count == 0))
+            {
+                return previous;
             }
 
             ReadAtlasContentContainer(nodeUi, out var badgeAddresses, out var contentNames, out var badgeContentIds);

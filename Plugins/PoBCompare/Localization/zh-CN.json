@@ -71,5 +71,6 @@
   "settings.setup.dps": "3. 在 Skills 中逐个选择要计入总伤害的技能组，勾选 Include in Full DPS。",
   "settings.setup.config": "4. 在 Configuration 中设置适合构筑的敌人和战斗条件，例如充能球或潜行。",
   "settings.setup.save": "5. 在 PoB 中保存构筑，之后即可关闭 PoB。每次更改设置后请重新保存。",
-  "settings.setup.verify": "回到 PoE2 使用同一角色进行实时同步。确认下方构筑和主技能后，将鼠标悬停在已鉴定物品上进行比较。"
+  "settings.setup.verify": "回到 PoE2 使用同一角色进行实时同步。确认下方构筑和主技能后，将鼠标悬停在已鉴定物品上进行比较。",
+  "settings.passives": "比较鼠标指向的天赋树节点"
 }

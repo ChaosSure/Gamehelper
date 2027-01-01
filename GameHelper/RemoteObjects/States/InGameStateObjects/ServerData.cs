@@ -1,4 +1,4 @@
-﻿// <copyright file="ServerData.cs" company="None">
+// <copyright file="ServerData.cs" company="None">
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
@@ -6,6 +6,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using Coroutine;
     using GameOffsets.Objects.States.InGameState;
     using ImGuiNET;
@@ -17,6 +18,24 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
     /// </summary>
     public class ServerData : RemoteObjectBase
     {
+        /// <summary>Current character league in the 3.1.1 server data layout. Missing data must never select a saved atlas.</summary>
+        public string AtlasLeague
+        {
+            get
+            {
+                if (this.Address == IntPtr.Zero ||
+                    !Core.Process.Handle.TryReadMemory<GameOffsets.Natives.StdWString>(this.Address + 0x22E0, out var leagueField) ||
+                    leagueField.Length < 2 || leagueField.Length > 64)
+                {
+                    return string.Empty;
+                }
+
+                var value = Core.Process.Handle.ReadStdWString(leagueField)?.Trim();
+                return string.IsNullOrEmpty(value) || value.Any(char.IsControl) || !value.Any(char.IsLetter)
+                    ? string.Empty : value;
+            }
+        }
+
         private InventoryName selectedInvName = InventoryName.NoInvSelected;
 
         /// <summary>

@@ -22,7 +22,7 @@ namespace Atlas2
         {
             public int Index { get; } = index;
             public Grid Grid { get; } = grid;
-            public string Owner { get; } = data.Owner;
+            public string Owner { get; } = data.Owner ?? "";
             public string Reward { get; } = string.IsNullOrWhiteSpace(data.RewardName) ? "?" : data.RewardName;
             public List<Grid> Path { get; set; }
             public int Hops => Path == null ? int.MaxValue : Path.Count - 1;
@@ -62,14 +62,14 @@ namespace Atlas2
             draw.ChannelsSetCurrent(ChannelLabels);
             foreach (var h in hideouts)
             {
-                if (!centers.TryGetValue(h.Grid, out var center) || !panel.Contains(center.X, center.Y))
+                if (h.Index < 0 || !centers.TryGetValue(h.Grid, out var center) || !panel.Contains(center.X, center.Y))
                     continue;
 
                 var widget = atlas[h.Index];
                 if (widget == null)
                     continue;
 
-                var text = "★ " + h.Reward;
+                var text = (IsNew(h) ? "新 · " : "★ ") + h.Reward;
                 var size = ImGui.CalcTextSize(text);
                 var pos = center - new Vector2(size.X * 0.5f, widget.Size.Y * 0.5f + size.Y + 6f * scale);
                 var padding = new Vector2(4, 2) * scale;
@@ -94,7 +94,7 @@ namespace Atlas2
 
         private void DrawHideoutWindow()
         {
-            ImGui.SetNextWindowSize(new Vector2(440, 360), ImGuiCond.FirstUseEver);
+            ImGui.SetNextWindowSize(new Vector2(475, 390), ImGuiCond.FirstUseEver);
             if (!ImGui.Begin(Loc.Title("atlas.hideout_title", "Hideout rewards", "Atlas2HideoutRewards"),
                 ref Settings.ShowHideoutRewardsWindow))
             {
@@ -102,12 +102,40 @@ namespace Atlas2
                 return;
             }
 
+            if(ImGui.SmallButton("奖励列表")) showContent=false;
+            ImGui.SameLine();
+            if(ImGui.SmallButton($"地图记忆 ({journal.Count})###atlasJournal")) showContent=true;
+            ImGui.SameLine();
+            if(ImGui.SmallButton("全部已读")) foreach(var h in hideouts) MarkSeen(h);
+            if (showContent)
+            {
+                ImGui.TextDisabled(filePath==null ? "记忆未启用或赛季未识别" : scope+" · 双击定位，记录仅保存在本机");
+                ImGui.SetNextItemWidth(-1);
+                ImGui.InputTextWithHint("##atlasNotes","搜索地图名或内容",ref contentQuery,128);
+                if(ImGui.BeginChild("##atlasNoteRows"))
+                {
+                    foreach(var (grid,n) in journal)
+                    {
+                        var name=WorldAreaNames.GetDisplayName(n.Area);
+                        var text=NodeLabel(n.Area,name)+"   "+n.Content;
+                        if(!text.Contains(contentQuery,StringComparison.OrdinalIgnoreCase) &&
+                           !name.Contains(contentQuery,StringComparison.OrdinalIgnoreCase) &&
+                           !MapAlias(name).Contains(contentQuery,StringComparison.OrdinalIgnoreCase))continue;
+                        ImGui.Selectable($"{text} ({n.X},{n.Y})###memo{n.X}_{n.Y}");
+                        if(ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))StartPan(grid);
+                    }
+                }
+                ImGui.EndChild();
+                ImGui.End();
+                return;
+            }
+            ImGui.TextDisabled("单击选路线 · 双击定位 · 移动鼠标或 Esc 停止");
             var clear = L("atlas.hideout_clear_route", "Clear route");
             ImGui.SetNextItemWidth(MathF.Max(80f, ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(clear).X - 24f));
             ImGui.InputTextWithHint("##hideoutFilter", L("atlas.hideout_filter", "Filter by reward or owner…"), ref hideoutFilter, 128);
             ImGui.SameLine();
             if (ImGui.Button(clear))
-                selectedHideout = null;
+            { selectedHideout = null; CancelPan(); }
             ImGui.TextDisabled(Loc.F("atlas.hideout_count", "Player hideouts in the loaded area ({0})", hideouts.Count));
 
             if (ImGui.BeginTable("##hideouts", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.ScrollY))
@@ -121,7 +149,11 @@ namespace Atlas2
                 {
                     ImGui.TableNextRow();
                     ImGui.TableNextColumn();
-                    bool expanded = ImGui.TreeNodeEx(group[0].Reward, ImGuiTreeNodeFlags.SpanFullWidth);
+                    bool fresh=group.Any(IsNew);
+                    bool expanded = ImGui.TreeNodeEx((fresh?"新 · ":"")+group[0].Reward+"###reward"+group[0].Reward,
+                        ImGuiTreeNodeFlags.SpanFullWidth | ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.OpenOnDoubleClick);
+                    if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+                        FocusReward(group[0]);
                     ImGui.TableNextColumn();
                     ImGui.TextUnformatted(group.Count.ToString(CultureInfo.InvariantCulture));
                     ImGui.TableNextColumn();
@@ -135,9 +167,15 @@ namespace Atlas2
                         ImGui.TableNextColumn();
                         bool selected = selectedHideout.Equals(h.Grid);
                         var owner = string.IsNullOrEmpty(h.Owner) ? "?" : h.Owner;
-                        if (ImGui.Selectable($"{owner}  ({h.Grid.X}, {h.Grid.Y})###ho{h.Grid.X}_{h.Grid.Y}",
-                            selected, ImGuiSelectableFlags.SpanAllColumns))
-                            selectedHideout = selected ? null : h.Grid;
+                        var prefix=(IsNew(h)?"新 · ":"")+(h.Index<0?"[记忆] ":"");
+                        if (ImGui.Selectable($"{prefix}{owner}  ({h.Grid.X}, {h.Grid.Y})###ho{h.Grid.X}_{h.Grid.Y}",
+                            selected, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
+                        {
+                            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) FocusReward(h);
+                            else selectedHideout = selected ? null : h.Grid;
+                            MarkSeen(h);
+                        }
+
                         ImGui.TableNextColumn();
                         ImGui.TableNextColumn();
                         ImGui.TextUnformatted(h.Distance);

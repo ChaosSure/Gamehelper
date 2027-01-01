@@ -127,5 +127,6 @@
   "content.breach": "裂隙",
   "content.breach_stronghold": "裂隙据点",
   "icons.supplies": "补给",
-  "icons.supplies.help": "显示补给箱及其路线，直至箱子打开。"
+  "icons.supplies.help": "显示补给箱及其路线，直至箱子打开。",
+  "settings.copy_map_diagnostics": "复制地图诊断信息"
 }

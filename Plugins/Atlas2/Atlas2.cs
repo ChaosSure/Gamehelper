@@ -117,6 +117,8 @@ namespace Atlas2
 
         public override void OnDisable()
         {
+            CancelPan();
+            SaveJournal(true);
         }
 
         public override void OnEnable(bool isGameOpened)
@@ -158,6 +160,7 @@ namespace Atlas2
 
         public override void SaveSettings()
         {
+            SaveJournal(true);
             var dir = Path.GetDirectoryName(SettingPathname);
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
@@ -303,6 +306,7 @@ namespace Atlas2
             ImGui.SeparatorText(L("atlas.hideouts", "Player hideouts"));
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_window", "Show hideout rewards window", "Atlas2HideoutWindow"), ref Settings.ShowHideoutRewardsWindow);
             ImGuiHelper.ToolTip(L("atlas.show_hideout_window_hint", "Groups loaded player hideouts by reward. Select a hideout to draw a route from the nearest accessible map."));
+            DrawJournalSettings();
             ImGui.BeginDisabled(Settings.RoutesOnly);
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_labels", "Show reward labels on hideouts", "Atlas2HideoutLabels"), ref Settings.ShowHideoutRewardLabels);
 
@@ -411,20 +415,33 @@ namespace Atlas2
         public override void DrawUI()
         {
             var inventoryPanel = InventoryPanel();
+            if (panGrid.HasValue && (!Core.Process.Foreground || inventoryPanel || ImGui.IsKeyPressed(ImGuiKey.Escape)))
+                CancelPan();
 
-            var isGameHelperForeground = Process.GetCurrentProcess().MainWindowHandle == GetForegroundWindow();
+            var isGameHelperForeground = !Core.Process.Foreground && Environment.ProcessId == ForegroundPid();
             if (!Core.Process.Foreground && !isGameHelperForeground)
+            {
+                CancelPan();
                 return;
+            }
 
             var player = Core.States.InGameStateObject.CurrentAreaInstance.Player;
             if (!player.TryGetComponent<Render>(out var playerRender))
-                return;
+            { CancelPan(); return; }
 
             var drawList = ImGui.GetBackgroundDrawList();
 
             var atlasUi = Core.States.InGameStateObject.GameUi.Atlas;
             if (atlasUi.Address == IntPtr.Zero || !atlasUi.IsVisible)
+            {
+                CancelPan();
+                if (atlasOpen) { SaveJournal(false); nodeCache.Clear(); atlasOpen = false; checkAt = 0; }
+                else if (dirtyJournal) SaveJournal(false);
                 return;
+            }
+            atlasOpen = true;
+            CheckJournal();
+            SaveJournal(false);
 
             // The GameHelper Data Visualization entry GameUi.Atlas already resolves the atlas
             // node-list panel and materializes its children as UiElementBase instances. Use that
@@ -432,7 +449,7 @@ namespace Atlas2
             var atlasCount = atlasUi.TotalChildrens;
 
             if (atlasCount <= 0 || atlasCount > 30000)
-                return;
+            { CancelPan(); return; }
 
             if (labelLanguage != OverlayLocalization.CurrentLanguage)
             {
@@ -471,6 +488,7 @@ namespace Atlas2
                     hover = nd.GridPosition;
             }
 
+            AdvancePan(allCenters, inventoryPanel || ritualLineMode);
             UpdateRitualLines(ritualLineMode ? atlasUi.Address : IntPtr.Zero, hover);
 
             var towers = new HashSet<string>(
@@ -788,6 +806,7 @@ namespace Atlas2
                 }
 
                 drawList.ChannelsMerge();
+                DrawRewardNotices();
                 if (Settings.ShowHideoutRewardsWindow)
                     DrawHideoutWindow();
                 if (ritualLineMode && Settings.ShowRitualPlanner)
@@ -819,6 +838,11 @@ namespace Atlas2
                     continue;
 
                 var previous = count < nodeCache.Count ? nodeCache[count].Source : null;
+                if (ReferenceEquals(previous, map))
+                {
+                    count++;
+                    continue;
+                }
                 if (previous == null || !SameRoute(previous, map) || previous.PlayerHideout != map.PlayerHideout)
                     rebuildRoutes = true;
                 else if (SameContent(previous, map))
@@ -859,6 +883,7 @@ namespace Atlas2
                     Tags = map.Tags.ToList(),
                     Drawable = drawable,
                 };
+                RememberNode(node);
                 if (count < nodeCache.Count) nodeCache[count] = node;
                 else nodeCache.Add(node);
                 count++;
@@ -888,7 +913,7 @@ namespace Atlas2
                     ritualBlocked.Add(nd.GridPosition);
                 if (nd.Drawable)
                     ritualGridNames[nd.GridPosition] = nd.DisplayLabel;
-                if (nd.Source.PlayerHideout is { } hideout)
+                if (nd.State != AtlasNodeState.CompletedBase && nd.Source.PlayerHideout is { } hideout)
                     hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
                 // A blocked map cannot be an entry point, an intermediate node or a destination.
@@ -900,8 +925,7 @@ namespace Atlas2
                     cachedAccessible.Add(nd.GridPosition);
             }
             cachedBfsTree = MultiSourceBfs(cachedRouteGraph, cachedAccessible, blocked, routingExcluded);
-            foreach (var hideout in hideouts)
-                hideout.Path = PathFromAccessible(hideout.Grid, cachedBfsTree, cachedAccessible);
+            RestoreHideouts(blocked, routingExcluded);
         }
 
         private static AtlasNodeState ToAtlasNodeState(AtlasMapNodeState state)

@@ -82,6 +82,10 @@ namespace Atlas2
         public bool LogRitualRolls = false;
         public bool ShowRitualPlanner = true;
         public bool ShowHideoutRewardsWindow;
+        public bool RememberAtlas = true;
+        public bool AlertHideoutRewards = true;
+        public bool HideoutShortcut = true;
+        public string RewardKeywords = "10x Divine Orb,10 神圣石,10 神聖石,Mirror of Kalandra,卡兰德的魔镜,卡蘭德的魔鏡,Hinekora's Lock,海涅柯拉,希妮蔻拉,Headhunter,猎首,獵首,Mageblood,法师之血,魔血";
         public bool ShowHideoutRewardLabels = true;
         public string RitualRewardFilter = string.Empty;
         public float RitualPlannerFontScale = 1f;

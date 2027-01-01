@@ -52,3 +52,5 @@ $plus | ConvertTo-Json -Depth 10 | Set-Content $plusPath -Encoding utf8NoBOM
 if ($LASTEXITCODE) { throw '巨碑奖励面板构建失败' }
 & dotnet run --project "$PSScriptRoot/summary" -c Release -- "$work/Plugins/LootValuePlus/LootValuePlus.dll" "$Build/Plugins/LootValuePlus/LootValuePlus.dll"
 if ($LASTEXITCODE) { throw '仓库汇总面板构建失败' }
+Copy-Item "$PSScriptRoot/../../Plugins/Atlas2/AtlasNavigation.LICENSE.txt" "$Build/Plugins/Atlas2/"
+Copy-Item "$PSScriptRoot/../../CHANGELOG.zh-CN.md" $Build
